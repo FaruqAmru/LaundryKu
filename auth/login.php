@@ -1,0 +1,48 @@
+<?php
+require '../config/koneksi.php';
+require '../config/auth.php';
+
+if (isset($_SESSION['user_id'])) {
+    header("Location: ../dashboard.php");
+    exit;
+}
+
+$pesan = $_GET['error'] ?? '';
+?>
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login LaundryKu</title>
+    <link rel="stylesheet" href="<?= e(BASE_URL) ?>/assets/style.css">
+</head>
+<body>
+
+<div class="container login-box">
+    <h1>LaundryKu</h1>
+    <p>Silakan login untuk mengelola laundry.</p>
+
+    <?php if ($pesan): ?>
+        <p class="error"><?= e($pesan) ?></p>
+    <?php endif; ?>
+
+    <form action="<?= e(BASE_URL) ?>/auth/proses_login.php" method="POST">
+        <?php csrf_input(); ?>
+
+        <label>Username</label>
+        <input type="text" name="username" required>
+
+        <label>Password</label>
+        <input type="password" name="password" required>
+
+        <button type="submit">Login</button>
+    </form>
+    <?php if ((int) $pdo->query('SELECT COUNT(*) FROM users')->fetchColumn() < 2): ?>
+        <p>Butuh akun admin? <a href="<?= e(BASE_URL) ?>/auth/daftar.php">Daftarkan akun admin</a>.</p>
+    <?php endif; ?>
+</div>
+
+</body>
+</html>
