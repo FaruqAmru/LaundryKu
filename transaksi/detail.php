@@ -61,7 +61,7 @@ $status_list = [
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Detail Transaksi</title>
-    <link rel="stylesheet" href="../assets/style.css">
+    <link rel="stylesheet" href="../assets/style.css?v=20261207-edit-services">
 </head>
 <body>
 
@@ -137,7 +137,7 @@ $status_list = [
         <button type="button">Cetak Struk</button>
     </a>
 
-    <a class="text-link" href="index.php">← Kembali ke Data Pesanan</a>
+    <a class="back-link" href="index.php">← Kembali ke Data Pesanan</a>
 
 </div>
 

@@ -20,7 +20,7 @@ $jenisItem = [
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Tambah Transaksi</title>
-    <link rel="stylesheet" href="../assets/style.css?v=20261130-1">
+    <link rel="stylesheet" href="../assets/style.css?v=20261207-transaction-actions">
 </head>
 <body>
 <?php $menuAktif = 'transaksi'; include '../includes/navigation.php'; ?>
@@ -49,8 +49,10 @@ $jenisItem = [
 
         <p id="service-error" class="service-error" role="alert" hidden>Pilih minimal satu layanan untuk melanjutkan.</p>
         <p id="total-preview"><strong>Perkiraan total: Rp0</strong></p>
-        <button type="submit">Simpan Transaksi</button>
-        <a href="../dashboard.php">Kembali</a>
+        <div class="transaction-form-actions">
+            <button type="submit">Simpan Transaksi</button>
+            <a class="back-link" href="../dashboard.php">← Kembali</a>
+        </div>
     </form>
 </main>
 <script>

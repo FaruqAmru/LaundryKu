@@ -4,6 +4,9 @@ require 'config/auth.php';
 
 wajib_login();
 
+$tanggalRekapAkhir = new DateTimeImmutable('today');
+$tanggalRekapAwal = $tanggalRekapAkhir->modify('-6 days');
+
 $ringkasan = $pdo->query(
     "SELECT
         COUNT(*) AS total_pesanan,
@@ -52,7 +55,7 @@ $nilaiMaksimum = max(array_column($grafikMingguan, 'nilai')) ?: 1;
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Dashboard LaundryKu</title>
-    <link rel="stylesheet" href="assets/style.css">
+    <link rel="stylesheet" href="assets/style.css?v=20261207-dashboard-original">
 </head>
 
 <body>
@@ -65,9 +68,21 @@ $nilaiMaksimum = max(array_column($grafikMingguan, 'nilai')) ?: 1;
             <div><span class="eyebrow">DASHBOARD ADMIN</span><h1>Halo, <?= e($_SESSION['nama']) ?>!</h1><p>Ringkasan operasional laundry hari ini.</p></div>
         </header>
 
-        <div class="section-heading"><div><span class="eyebrow">RINGKASAN PEMASUKAN</span><h2>Nilai transaksi</h2></div><span class="count-badge">Berdasarkan tanggal pesanan</span></div>
+        <div class="section-heading"><div><span class="eyebrow">RINGKASAN PEMASUKAN</span><h2>Nilai transaksi</h2></div>
+            <details class="date-recap-picker">
+                <summary class="count-badge">Berdasarkan tanggal pesanan</summary>
+                <form class="date-recap-form" method="get" action="transaksi/riwayat_tanggal.php">
+                    <strong>Pilih rentang tanggal</strong>
+                    <label for="tanggal-rekap-dari">Dari tanggal</label>
+                    <input id="tanggal-rekap-dari" type="date" name="tanggal_dari" value="<?= e($tanggalRekapAwal->format('Y-m-d')) ?>" required>
+                    <label for="tanggal-rekap-sampai">Sampai tanggal</label>
+                    <input id="tanggal-rekap-sampai" type="date" name="tanggal_sampai" value="<?= e($tanggalRekapAkhir->format('Y-m-d')) ?>" required>
+                    <button type="submit">Tampilkan rekap</button>
+                </form>
+            </details>
+        </div>
         <div class="revenue-grid">
-            <article class="revenue-card revenue-today"><span>Hari ini</span><strong>Rp<?= number_format($ringkasan['hari_ini'], 0, ',', '.') ?></strong><small>Nilai transaksi dibuat hari ini</small></article>
+            <article class="revenue-card"><span>Hari ini</span><strong>Rp<?= number_format($ringkasan['hari_ini'], 0, ',', '.') ?></strong><small>Nilai transaksi dibuat hari ini</small></article>
             <article class="revenue-card revenue-month"><span>Bulan ini</span><strong>Rp<?= number_format($ringkasan['bulan_ini'], 0, ',', '.') ?></strong><small>Akumulasi bulan berjalan</small></article>
             <article class="revenue-card revenue-year"><span>Tahun ini</span><strong>Rp<?= number_format($ringkasan['tahun_ini'], 0, ',', '.') ?></strong><small>Akumulasi tahun berjalan</small></article>
         </div>

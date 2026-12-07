@@ -9,7 +9,7 @@ $menuAktif = $menuAktif ?? '';
     <div class="nav-menu">
         <a class="<?= $menuAktif === 'dashboard' ? 'active' : '' ?>" href="<?= e(BASE_URL) ?>/dashboard.php">Dashboard</a>
         <a class="<?= $menuAktif === 'data' ? 'active' : '' ?>" href="<?= e(BASE_URL) ?>/transaksi/index.php">Data Pesanan</a>
-        <a href="<?= e(BASE_URL) ?>/auth/profil.php">Profil Admin</a>
+        <a class="<?= $menuAktif === 'profil' ? 'active' : '' ?>" href="<?= e(BASE_URL) ?>/auth/profil.php">Profil Admin</a>
         <a class="nav-add-order" href="<?= e(BASE_URL) ?>/transaksi/tambah.php">＋ Tambah Pesanan</a>
         <form action="<?= e(BASE_URL) ?>/auth/logout.php" method="POST">
             <?php csrf_input(); ?>
