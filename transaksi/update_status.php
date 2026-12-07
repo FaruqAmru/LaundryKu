@@ -1,7 +1,7 @@
 <?php
 require '../config/koneksi.php';
 require '../config/auth.php';
-require '../backend/Services/TransactionService.php';
+require __DIR__ . '/../Services/TransactionService.php';
 
 use LaundryKu\Backend\Services\TransactionService;
 

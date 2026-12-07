@@ -1,7 +1,7 @@
 <?php
 require '../config/koneksi.php';
 require '../config/auth.php';
-require '../backend/Services/AuthService.php';
+require __DIR__ . '/../Services/AuthService.php';
 
 use LaundryKu\Backend\Services\AuthService;
 

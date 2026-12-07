@@ -15,7 +15,7 @@ Folder ini menyimpan logika aplikasi (validasi, aturan bisnis, dan perubahan dat
 ```text
 Browser/form
   -> transaksi/simpan.php (endpoint/controller PHP)
-  -> backend/Services/TransactionService.php (validasi dan aturan bisnis)
+  -> Services/TransactionService.php (validasi dan aturan bisnis)
   -> config/koneksi.php ($pdo / PDO)
   -> MySQL: transaksi, status_riwayat, pelanggan
   -> redirect ke halaman struk
