@@ -5,7 +5,7 @@ require '../config/whatsapp.php';
 
 wajib_login();
 
-$stmt = $pdo->prepare('SELECT nama, no_whatsapp FROM users WHERE id = ?');
+$stmt = $pdo->prepare('SELECT nama, no_whatsapp FROM users WHERE id_user = ?');
 $stmt->execute([(int) $_SESSION['user_id']]);
 $admin = $stmt->fetch();
 if (!$admin) {
@@ -26,7 +26,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($nomorTersimpan === '') {
         $pesan = 'Nomor WhatsApp tidak valid. Gunakan nomor Indonesia, misalnya 081234567890.';
     } else {
-        $ubah = $pdo->prepare('UPDATE users SET no_whatsapp = ? WHERE id = ?');
+        $ubah = $pdo->prepare('UPDATE users SET no_whatsapp = ? WHERE id_user = ?');
         $ubah->execute([$nomorTersimpan, (int) $_SESSION['user_id']]);
         $nomor = format_nomor_wa_lokal($nomorTersimpan);
         $admin['no_whatsapp'] = $nomorTersimpan;
@@ -42,7 +42,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Profil Admin - LaundryKu</title>
-    <link rel="stylesheet" href="<?= e(BASE_URL) ?>/assets/style.css?v=20261207-profile">
+    <link rel="stylesheet" href="<?= e(BASE_URL) ?>/assets/style.css?v=20261209-tester-responsive">
 </head>
 <body>
 <?php $menuAktif = 'profil'; include '../includes/navigation.php'; ?>

@@ -17,7 +17,7 @@ $user = AuthService::authenticate($pdo, $username, $password);
 
 if ($user) {
     session_regenerate_id(true);
-    $_SESSION['user_id'] = $user['id'];
+    $_SESSION['user_id'] = $user['id_user'];
     $_SESSION['nama'] = $user['nama'];
     $_SESSION['role'] = 'admin';
     header('Location: ../dashboard.php');

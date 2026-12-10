@@ -20,19 +20,31 @@ try {
     die("Koneksi database gagal. Periksa konfigurasi Laragon.");
 }
 
-// Struktur rincian layanan untuk pesanan kiloan dan satuan dalam satu transaksi.
-// Dibuat otomatis agar instalasi database lama dapat langsung memakai form baru.
-$pdo->exec("CREATE TABLE IF NOT EXISTS transaksi_detail (
-    id INT AUTO_INCREMENT PRIMARY KEY,
-    transaksi_id INT NOT NULL,
-    layanan VARCHAR(30) NOT NULL,
-    nama_item VARCHAR(100) NOT NULL,
-    jumlah DECIMAL(8,2) NOT NULL,
-    satuan VARCHAR(10) NOT NULL,
-    harga_satuan DECIMAL(12,2) NOT NULL,
-    subtotal DECIMAL(12,2) NOT NULL,
-    FOREIGN KEY (transaksi_id) REFERENCES transaksi(id) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+// Tolak tabel lama yang namanya sama sebelum CREATE IF NOT EXISTS menyamarkan konflik skema.
+$primaryKeys = [
+    'users' => 'id_user',
+    'pelanggan' => 'id_pelanggan',
+    'layanan' => 'id_layanan',
+    'pesanan' => 'id_pesanan',
+    'detail_pesanan' => 'id_detail',
+];
+$tableCheck = $pdo->prepare(
+    'SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = ?'
+);
+$columnCheck = $pdo->prepare(
+    'SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = ? AND column_name = ?'
+);
+foreach ($primaryKeys as $table => $primaryKey) {
+    $tableCheck->execute([$table]);
+    if ((int) $tableCheck->fetchColumn() === 0) {
+        continue;
+    }
+    $columnCheck->execute([$table, $primaryKey]);
+    if ((int) $columnCheck->fetchColumn() === 0) {
+        http_response_code(500);
+        die('Struktur database belum sesuai dengan proyek Tester. Ekspor database lama sebagai cadangan, lalu migrasikan ke database.sql proyek ini.');
+    }
+}
 
 // Susun alamat aplikasi dari host yang sedang digunakan (mis. laundryku.test
 // atau localhost/LaundryJos) agar redirect dan tautan tracking tetap sesuai.
@@ -51,124 +63,77 @@ define('TRACKING_BASE_URL', $trackingBaseUrl !== false && trim($trackingBaseUrl)
     ? rtrim(trim($trackingBaseUrl), '/')
     : BASE_URL);
 
-// Pesanan yang telah mencapai status akhir dihapus 7 hari setelah status
-// terakhirnya. MySQL Event Scheduler menangani penghapusan terjadwal; jika
-// server tidak memberi izin untuk membuat event, jalankan pembersihan saat
-// halaman aplikasi berikutnya dibuka.
-$kondisiPesananSelesai = "status_laundry IN ('Selesai', 'Diambil')
-    AND (SELECT MAX(sr.tanggal)
-         FROM status_riwayat sr
-         WHERE sr.transaksi_id = transaksi.id
-           AND sr.status = transaksi.status_laundry)
-        <= DATE_SUB(NOW(), INTERVAL 7 DAY)";
-$hapusPesananSelesai = 'DELETE FROM transaksi WHERE ' . $kondisiPesananSelesai;
+// Pastikan 5 tabel inti 3NF tersedia pada instalasi baru.
+$pdo->exec("CREATE TABLE IF NOT EXISTS users (
+    id_user INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    nama VARCHAR(100) NOT NULL,
+    username VARCHAR(50) NOT NULL UNIQUE,
+    password VARCHAR(255) NOT NULL,
+    role ENUM('admin') NOT NULL DEFAULT 'admin',
+    no_whatsapp VARCHAR(20) NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
 
-try {
-    // Semua akun lama (termasuk owner) menjadi admin. Nomor WA tetap nullable
-    // agar akun lama dapat mengisinya melalui halaman profil.
-    $tipeRole = $pdo->query("SELECT COLUMN_TYPE FROM information_schema.COLUMNS
-        WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'users' AND COLUMN_NAME = 'role'")->fetchColumn();
-    if (strtolower((string) $tipeRole) !== "enum('admin')") {
-        $pdo->exec("UPDATE users SET role = 'admin' WHERE role = 'owner'");
-        $pdo->exec("ALTER TABLE users MODIFY role ENUM('admin') NOT NULL");
-    }
-    $kolomWhatsapp = $pdo->query("SELECT COUNT(*) FROM information_schema.COLUMNS
-        WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'users' AND COLUMN_NAME = 'no_whatsapp'")->fetchColumn();
-    if (!(int) $kolomWhatsapp) {
-        $pdo->exec('ALTER TABLE users ADD COLUMN no_whatsapp VARCHAR(20) NULL AFTER role');
-    }
+$pdo->exec("CREATE TABLE IF NOT EXISTS pelanggan (
+    id_pelanggan INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    nama VARCHAR(100) NOT NULL,
+    no_hp VARCHAR(20) NULL,
+    alamat TEXT NULL,
+    diperbarui_pada DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    INDEX idx_pelanggan_nama_hp (nama, no_hp)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
 
-    $pdo->exec("CREATE TABLE IF NOT EXISTS pemasukan_arsip (
-        kode_transaksi VARCHAR(40) PRIMARY KEY,
-        tanggal DATETIME NOT NULL,
-        total_harga DECIMAL(12,2) NOT NULL
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+$pdo->exec("CREATE TABLE IF NOT EXISTS layanan (
+    id_layanan INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    nama_layanan VARCHAR(100) NOT NULL,
+    jenis_layanan ENUM('Kiloan','Satuan') NOT NULL,
+    harga DECIMAL(12,2) NOT NULL,
+    satuan VARCHAR(20) NOT NULL,
+    status_aktif TINYINT(1) NOT NULL DEFAULT 1
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
 
-    $pdo->exec("CREATE TABLE IF NOT EXISTS pelanggan (
-        no_hp VARCHAR(20) PRIMARY KEY,
-        nama_customer VARCHAR(100) NOT NULL,
-        diperbarui_pada DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+$pdo->exec("CREATE TABLE IF NOT EXISTS pesanan (
+    id_pesanan INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    kode_transaksi VARCHAR(40) NOT NULL UNIQUE,
+    token_tracking CHAR(64) NOT NULL UNIQUE,
+    id_pelanggan INT UNSIGNED NOT NULL,
+    id_user INT UNSIGNED NOT NULL,
+    tanggal_masuk DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    estimasi_selesai DATETIME NULL,
+    total_harga DECIMAL(12,2) NOT NULL,
+    status_pengerjaan ENUM('Diterima','Menunggu','Di Proses','Selesai','Diambil') NOT NULL DEFAULT 'Diterima',
+    CONSTRAINT fk_pesanan_pelanggan FOREIGN KEY (id_pelanggan) REFERENCES pelanggan(id_pelanggan) ON DELETE RESTRICT,
+    CONSTRAINT fk_pesanan_user FOREIGN KEY (id_user) REFERENCES users(id_user) ON DELETE RESTRICT,
+    INDEX idx_pesanan_status (status_pengerjaan, tanggal_masuk)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
 
-    // Migrasikan status lama satu kali saja.
-    $pdo->exec("CREATE TABLE IF NOT EXISTS laundryku_migrations (
-        versi VARCHAR(100) PRIMARY KEY,
-        dijalankan_pada DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
-    $migrasi = $pdo->prepare('INSERT IGNORE INTO laundryku_migrations (versi) VALUES (?)');
-    $migrasi->execute(['status-pesanan-lima-tahap']);
-    if ($migrasi->rowCount() > 0) {
-        try {
-            $pdo->beginTransaction();
-            $pdo->exec("UPDATE transaksi SET status_laundry = CASE status_laundry
-                WHEN 'Dikonfirmasi' THEN 'Menunggu'
-                WHEN 'Dicuci' THEN 'Di Proses'
-                WHEN 'Dikeringkan' THEN 'Di Proses'
-                WHEN 'Disetrika' THEN 'Di Proses'
-                WHEN 'Sudah Diambil' THEN 'Diambil'
-                ELSE status_laundry END
-                WHERE status_laundry IN ('Dikonfirmasi', 'Dicuci', 'Dikeringkan', 'Disetrika', 'Sudah Diambil')");
-            $pdo->exec("UPDATE status_riwayat SET status = CASE status
-                WHEN 'Dikonfirmasi' THEN 'Menunggu'
-                WHEN 'Dicuci' THEN 'Di Proses'
-                WHEN 'Dikeringkan' THEN 'Di Proses'
-                WHEN 'Disetrika' THEN 'Di Proses'
-                WHEN 'Sudah Diambil' THEN 'Diambil'
-                ELSE status END
-                WHERE status IN ('Dikonfirmasi', 'Dicuci', 'Dikeringkan', 'Disetrika', 'Sudah Diambil')");
-            $pdo->commit();
-        } catch (Throwable $migrationError) {
-            if ($pdo->inTransaction()) {
-                $pdo->rollBack();
-            }
-            $hapusPenanda = $pdo->prepare('DELETE FROM laundryku_migrations WHERE versi = ?');
-            $hapusPenanda->execute(['status-pesanan-lima-tahap']);
-            throw $migrationError;
-        }
-    }
+$pdo->exec("CREATE TABLE IF NOT EXISTS detail_pesanan (
+    id_detail INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    id_pesanan INT UNSIGNED NOT NULL,
+    id_layanan INT UNSIGNED NOT NULL,
+    jumlah DECIMAL(8,2) NOT NULL,
+    harga_satuan DECIMAL(12,2) NOT NULL,
+    subtotal DECIMAL(12,2) NOT NULL,
+    CONSTRAINT fk_detail_pesanan FOREIGN KEY (id_pesanan) REFERENCES pesanan(id_pesanan) ON DELETE CASCADE,
+    CONSTRAINT fk_detail_layanan FOREIGN KEY (id_layanan) REFERENCES layanan(id_layanan) ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
 
-    $cekTrigger = $pdo->prepare(
-        'SELECT COUNT(*) FROM information_schema.TRIGGERS
-         WHERE TRIGGER_SCHEMA = DATABASE() AND TRIGGER_NAME = ?'
+// Isi data layanan bawaan jika tabel layanan masih kosong.
+if ((int) $pdo->query('SELECT COUNT(*) FROM layanan')->fetchColumn() === 0) {
+    $seedLayanan = $pdo->prepare(
+        'INSERT INTO layanan (nama_layanan, jenis_layanan, harga, satuan, status_aktif) VALUES (?, ?, ?, ?, 1)'
     );
-    $cekTrigger->execute(['laundryku_arsip_transaksi_sebelum_hapus']);
-    if (!(int) $cekTrigger->fetchColumn()) {
-        $pdo->exec("CREATE TRIGGER laundryku_arsip_transaksi_sebelum_hapus
-            BEFORE DELETE ON transaksi FOR EACH ROW
-            INSERT INTO pemasukan_arsip (kode_transaksi, tanggal, total_harga)
-            VALUES (OLD.kode_transaksi, OLD.tanggal, OLD.total_harga)");
-    }
-
-    $scheduler = $pdo->query("SHOW VARIABLES LIKE 'event_scheduler'")->fetch();
-    if ($scheduler && strtoupper($scheduler['Value']) !== 'ON') {
-        try {
-            $pdo->exec('SET GLOBAL event_scheduler = ON');
-        } catch (PDOException $e) {
-            // Pembersihan on-request di bawah tetap bekerja tanpa hak admin MySQL.
-        }
-    }
-
-    $event = $pdo->query("SELECT EVENT_DEFINITION FROM information_schema.EVENTS
-        WHERE EVENT_SCHEMA = DATABASE() AND EVENT_NAME = 'laundryku_hapus_pesanan_7_hari'")->fetchColumn();
-    if ($event !== false && stripos((string) $event, "'Diambil'") === false) {
-        $pdo->exec('DROP EVENT laundryku_hapus_pesanan_7_hari');
-    }
-    $pdo->exec("CREATE EVENT IF NOT EXISTS laundryku_hapus_pesanan_7_hari
-        ON SCHEDULE EVERY 10 MINUTE
-        DO $hapusPesananSelesai");
-} catch (PDOException $e) {
-    try {
-        $pdo->beginTransaction();
-        $pdo->exec("INSERT IGNORE INTO pemasukan_arsip (kode_transaksi, tanggal, total_harga)
-            SELECT kode_transaksi, tanggal, total_harga FROM transaksi WHERE $kondisiPesananSelesai");
-        $pdo->exec($hapusPesananSelesai);
-        $pdo->commit();
-    } catch (PDOException $cleanupError) {
-        if ($pdo->inTransaction()) {
-            $pdo->rollBack();
-        }
-        error_log('Pembersihan transaksi tertunda: ' . $cleanupError->getMessage());
+    $daftarAwal = [
+        ['Laundry Kiloan', 'Kiloan', 7000.00, 'kg'],
+        ['Kaos / T-shirt', 'Satuan', 10000.00, 'pcs'],
+        ['Kemeja / Blouse / Polo', 'Satuan', 15000.00, 'pcs'],
+        ['Celana panjang / pendek', 'Satuan', 15000.00, 'pcs'],
+        ['Batik / Sweater / Hoodie', 'Satuan', 25000.00, 'pcs'],
+        ['Jaket / Jas / Blazer', 'Satuan', 35000.00, 'pcs'],
+        ['Handuk', 'Satuan', 15000.00, 'pcs'],
+        ['Sprei', 'Satuan', 25000.00, 'pcs'],
+        ['Bed cover', 'Satuan', 50000.00, 'pcs'],
+    ];
+    foreach ($daftarAwal as $item) {
+        $seedLayanan->execute($item);
     }
 }
-
-?>

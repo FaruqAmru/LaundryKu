@@ -23,5 +23,5 @@ try {
 } catch (Throwable $error) {
     error_log($error->getMessage());
     http_response_code(500);
-    exit('Transaksi gagal disimpan. Periksa koneksi dan tabel transaksi di database.');
+    exit('Transaksi gagal disimpan. Periksa koneksi dan tabel pesanan di database.');
 }

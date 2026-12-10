@@ -19,9 +19,8 @@ if (!$id) {
 }
 
 $status = $_POST['status'] ?? '';
-$catatan = trim($_POST['catatan'] ?? '');
 try {
-    TransactionService::updateStatus($pdo, (int) $id, $status, $catatan, (int) $_SESSION['user_id']);
+    TransactionService::updateStatus($pdo, (int) $id, $status);
     $_SESSION['flash_status'] = [
         'type' => 'success',
         'message' => 'Pesanan sekarang berstatus ' . $status . '.'
