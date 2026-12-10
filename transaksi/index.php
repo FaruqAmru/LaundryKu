@@ -2,6 +2,10 @@
 require '../config/koneksi.php';
 require '../config/auth.php';
 require '../config/whatsapp.php';
+require __DIR__ . '/../Services/TransactionService.php';
+
+use LaundryKu\Backend\Services\TransactionService;
+
 wajib_login();
 
 $cari = trim($_GET['q'] ?? '');
@@ -10,32 +14,43 @@ unset($_SESSION['flash_customer']);
 $notifikasiHapus = $_SESSION['flash_hapus'] ?? null;
 unset($_SESSION['flash_hapus']);
 $status = $_GET['status'] ?? '';
-$statusList = ['Diterima', 'Menunggu', 'Di Proses', 'Selesai', 'Diambil'];
+$statusList = TransactionService::STATUS;
 $where = [];
 $parameter = [];
 
 if ($cari !== '') {
-    $where[] = '(kode_transaksi LIKE ? OR nama_customer LIKE ?)';
+    $where[] = '(p.kode_transaksi LIKE ? OR pl.nama LIKE ?)';
     $parameter[] = '%' . $cari . '%';
     $parameter[] = '%' . $cari . '%';
 }
 if (in_array($status, $statusList, true)) {
-    $where[] = 'status_laundry = ?';
+    $where[] = 'p.status_pengerjaan = ?';
     $parameter[] = $status;
 } else {
     $status = '';
 }
 $kondisi = $where ? 'WHERE ' . implode(' AND ', $where) : '';
 
-$jumlahStmt = $pdo->prepare("SELECT COUNT(*) FROM transaksi $kondisi");
+$jumlahStmt = $pdo->prepare(
+    "SELECT COUNT(*)
+     FROM pesanan p
+     JOIN pelanggan pl ON pl.id_pelanggan = p.id_pelanggan
+     $kondisi"
+);
 $jumlahStmt->execute($parameter);
 $jumlahHasil = (int) $jumlahStmt->fetchColumn();
 
 $stmt = $pdo->prepare(
-    "SELECT id, kode_transaksi, nama_customer, no_hp, layanan, berat,
-            total_harga, status_laundry, tanggal
-     FROM transaksi $kondisi
-     ORDER BY tanggal DESC, id DESC"
+    "SELECT p.id_pesanan, p.kode_transaksi, pl.nama AS nama_customer, pl.no_hp,
+            COALESCE(GROUP_CONCAT(DISTINCT CONCAT('Laundry ', l.jenis_layanan) ORDER BY l.jenis_layanan SEPARATOR ' + '), '-') AS layanan,
+            p.total_harga, p.status_pengerjaan, p.tanggal_masuk, p.estimasi_selesai
+     FROM pesanan p
+     JOIN pelanggan pl ON pl.id_pelanggan = p.id_pelanggan
+     LEFT JOIN detail_pesanan dp ON dp.id_pesanan = p.id_pesanan
+     LEFT JOIN layanan l ON l.id_layanan = dp.id_layanan
+     $kondisi
+     GROUP BY p.id_pesanan, p.kode_transaksi, pl.nama, pl.no_hp, p.total_harga, p.status_pengerjaan, p.tanggal_masuk, p.estimasi_selesai
+     ORDER BY p.tanggal_masuk DESC, p.id_pesanan DESC"
 );
 $stmt->execute($parameter);
 $pesanan = $stmt->fetchAll();
@@ -46,12 +61,12 @@ $pesanan = $stmt->fetchAll();
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Data Pesanan - LaundryKu</title>
-    <link rel="stylesheet" href="../assets/style.css?v=20261123-1">
+    <link rel="stylesheet" href="../assets/style.css?v=20261209-tester-responsive">
 </head>
 <body>
 <?php $menuAktif = 'data'; include '../includes/navigation.php'; ?>
 <main class="container">
-    <?php if ($notifikasiCustomer): ?><div class="notice notice-success" role="status"><span class="notice-icon">✓</span><div><strong>Data pelanggan diperbarui</strong><p><?= e($notifikasiCustomer) ?></p></div></div><?php endif; ?>
+    <?php if ($notifikasiCustomer): ?><div class="notice notice-success" role="status"><span class="notice-icon">✓</span><div><strong>Pesanan diperbarui</strong><p><?= e($notifikasiCustomer) ?></p></div></div><?php endif; ?>
     <?php if ($notifikasiHapus): ?><div class="notice notice-<?= e($notifikasiHapus['type']) ?>" role="status"><span class="notice-icon"><?= $notifikasiHapus['type'] === 'success' ? '✓' : '!' ?></span><div><strong><?= $notifikasiHapus['type'] === 'success' ? 'Pesanan dihapus' : 'Pesanan belum dihapus' ?></strong><p><?= e($notifikasiHapus['message']) ?></p></div></div><?php endif; ?>
     <header class="page-heading">
         <div><span class="eyebrow">PENGELOLAAN</span><h1>Data pesanan</h1><p>Cari pesanan pelanggan dan buka detail untuk memperbarui status.</p></div>
@@ -78,32 +93,22 @@ $pesanan = $stmt->fetchAll();
 
     <div class="section-heading results-heading"><div><span class="eyebrow">HASIL</span><h2><?= $jumlahHasil ?> pesanan</h2></div></div>
     <div class="table-wrap">
-        <table>
-            <thead><tr><th>Kode</th><th>Pelanggan</th><th>Kontak</th><th>Layanan</th><th>Total</th><th>Status</th><th>Tanggal</th><th>Aksi</th></tr></thead>
+        <table class="order-table">
+            <thead><tr><th>Kode</th><th>Pelanggan</th><th>Kontak</th><th>Layanan</th><th>Total</th><th>Status</th><th>Tanggal Masuk</th><th>Aksi</th></tr></thead>
             <tbody>
             <?php foreach ($pesanan as $row): ?>
                 <tr>
-                    <td><strong><?= e($row['kode_transaksi']) ?></strong></td>
-                    <td><?= e($row['nama_customer']) ?></td>
-                    <td>
-                        <?php $wa = tautan_whatsapp($row['no_hp'], 'Halo ' . $row['nama_customer'] . ', kami dari LaundryKu ingin menghubungi Anda terkait pesanan ' . $row['kode_transaksi'] . '.'); ?>
+                    <td data-label="Kode"><strong><?= e($row['kode_transaksi']) ?></strong></td>
+                    <td data-label="Pelanggan"><?= e($row['nama_customer']) ?></td>
+                    <td data-label="Kontak">
+                        <?php $wa = $row['no_hp'] ? tautan_whatsapp($row['no_hp'], 'Halo ' . $row['nama_customer'] . ', kami dari LaundryKu ingin menghubungi Anda terkait pesanan ' . $row['kode_transaksi'] . '.') : ''; ?>
                         <?php if ($wa): ?><a class="whatsapp-link" href="<?= e($wa) ?>" target="_blank" rel="noopener noreferrer">WhatsApp ↗</a><?php else: ?><span class="muted-cell">Nomor belum ada</span><?php endif; ?>
                     </td>
-                    <?php
-                    $layananRingkas = $row['layanan'];
-                    if (str_contains($row['layanan'], 'Laundry Kiloan') && str_contains($row['layanan'], 'Laundry Satuan')) {
-                        $layananRingkas = 'Laundry Kiloan + Laundry Satuan';
-                    } elseif (str_starts_with($row['layanan'], 'Laundry Satuan')) {
-                        $layananRingkas = 'Laundry Satuan';
-                    } elseif (str_starts_with($row['layanan'], 'Laundry Kiloan')) {
-                        $layananRingkas = 'Laundry Kiloan';
-                    }
-                    ?>
-                    <td><?= e($layananRingkas) ?></td>
-                    <td>Rp<?= number_format($row['total_harga'], 0, ',', '.') ?></td>
-                    <td><span class="order-status"><?= e($row['status_laundry']) ?></span></td>
-                    <td><?= e($row['tanggal']) ?></td>
-                    <td class="row-actions"><a class="text-link" href="edit_pelanggan.php?id=<?= (int) $row['id'] ?>">Edit pelanggan</a><a class="text-link" href="detail.php?id=<?= (int) $row['id'] ?>">Detail →</a><form class="delete-order-form" action="hapus.php" method="POST" data-confirm="Hapus pesanan <?= e($row['kode_transaksi']) ?> atas nama <?= e($row['nama_customer']) ?>? Tindakan ini tidak dapat dibatalkan."><?php csrf_input(); ?><input type="hidden" name="id" value="<?= (int) $row['id'] ?>"><button type="submit" class="delete-order-button">Hapus pesanan</button></form></td>
+                    <td data-label="Layanan"><?= e($row['layanan']) ?></td>
+                    <td data-label="Total">Rp<?= number_format((float) $row['total_harga'], 0, ',', '.') ?></td>
+                    <td data-label="Status"><span class="order-status"><?= e($row['status_pengerjaan']) ?></span></td>
+                    <td data-label="Tanggal Masuk"><?= e($row['tanggal_masuk']) ?></td>
+                    <td data-label="Aksi" class="row-actions"><a class="action-box" href="edit_pelanggan.php?id=<?= (int) $row['id_pesanan'] ?>">Edit pesanan</a><a class="action-box" href="detail.php?id=<?= (int) $row['id_pesanan'] ?>">Detail →</a><form class="delete-order-form" action="hapus.php" method="POST" data-confirm="Hapus pesanan <?= e($row['kode_transaksi']) ?> atas nama <?= e($row['nama_customer']) ?>? Tindakan ini tidak dapat dibatalkan."><?php csrf_input(); ?><input type="hidden" name="id" value="<?= (int) $row['id_pesanan'] ?>"><button type="submit" class="delete-order-button action-delete">Hapus pesanan</button></form></td>
                 </tr>
             <?php endforeach; ?>
             <?php if (!$pesanan): ?><tr><td colspan="8" class="empty-state">Tidak ada pesanan yang cocok dengan pencarian ini.</td></tr><?php endif; ?>

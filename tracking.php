@@ -13,9 +13,11 @@ if (!preg_match('/^[a-f0-9]{64}$/', $token)) {
 }
 
 $stmt = $pdo->prepare(
-    "SELECT t.*, u.no_whatsapp AS no_whatsapp_admin
-     FROM transaksi t LEFT JOIN users u ON u.id = t.dibuat_oleh
-     WHERE t.token_tracking = ?
+    "SELECT p.*, pl.nama AS nama_customer, u.no_whatsapp AS no_whatsapp_admin
+     FROM pesanan p
+     JOIN pelanggan pl ON pl.id_pelanggan = p.id_pelanggan
+     LEFT JOIN users u ON u.id_user = p.id_user
+     WHERE p.token_tracking = ?
      LIMIT 1"
 );
 
@@ -24,34 +26,21 @@ $data = $stmt->fetch();
 
 if (!$data) {
     http_response_code(404);
-    die("Pesanan tidak ditemukan. Pesanan yang selesai dihapus otomatis setelah 7 hari.");
+    die("Pesanan tidak ditemukan.");
 }
-$isSatuan = strpos($data['layanan'], 'Laundry Satuan') === 0;
-$stmtDetail = $pdo->prepare('SELECT layanan, nama_item, jumlah, satuan, harga_satuan, subtotal FROM transaksi_detail WHERE transaksi_id = ? ORDER BY id');
-$stmtDetail->execute([$data['id']]);
+
+$stmtDetail = $pdo->prepare(
+    "SELECT l.jenis_layanan, l.nama_layanan, l.satuan, dp.jumlah, dp.harga_satuan, dp.subtotal
+     FROM detail_pesanan dp
+     JOIN layanan l ON l.id_layanan = dp.id_layanan
+     WHERE dp.id_pesanan = ?
+     ORDER BY dp.id_detail ASC"
+);
+$stmtDetail->execute([$data['id_pesanan']]);
 $rincian = $stmtDetail->fetchAll();
+
 $nomorAdmin = $data['no_whatsapp_admin'] ?: '08132226904';
 $waAdmin = tautan_whatsapp($nomorAdmin, 'Halo admin LaundryKu, saya ingin bertanya tentang pesanan ' . $data['kode_transaksi'] . '.');
-$hapusPada = null;
-if (in_array($data['status_laundry'], ['Selesai', 'Diambil'], true)) {
-    $stmtHapus = $pdo->prepare(
-        "SELECT DATE_ADD(MAX(tanggal), INTERVAL 7 DAY)
-         FROM status_riwayat
-         WHERE transaksi_id = ? AND status = ?"
-    );
-    $stmtHapus->execute([$data['id'], $data['status_laundry']]);
-    $hapusPada = $stmtHapus->fetchColumn();
-}
-
-$riwayat = $pdo->prepare(
-    "SELECT status, catatan, tanggal
-     FROM status_riwayat
-     WHERE transaksi_id = ?
-     ORDER BY id ASC"
-);
-
-$riwayat->execute([$data['id']]);
-$logs = $riwayat->fetchAll();
 
 $steps = [
     'Diterima',
@@ -62,7 +51,7 @@ $steps = [
 ];
 
 $posisi = array_search(
-    $data['status_laundry'],
+    $data['status_pengerjaan'],
     $steps,
     true
 );
@@ -80,7 +69,7 @@ $posisi = array_search(
 
     <title>Tracking LaundryKu</title>
 
-    <link rel="stylesheet" href="assets/style.css">
+    <link rel="stylesheet" href="assets/style.css?v=20261209-tester-responsive">
 </head>
 <body>
 
@@ -97,21 +86,23 @@ $posisi = array_search(
         <h2><?= e($data['kode_transaksi']) ?></h2>
 
         <p>Nama: <?= e($data['nama_customer']) ?></p>
+        <p>Tanggal masuk: <?= e($data['tanggal_masuk']) ?></p>
+        <?php if (!empty($data['estimasi_selesai'])): ?>
+            <p>Estimasi selesai: <?= e($data['estimasi_selesai']) ?></p>
+        <?php endif; ?>
 
         <p>Layanan:</p>
-        <?php if ($rincian): foreach ($rincian as $item): ?>
-            <p><strong><?= e($item['layanan']) ?><?= $item['layanan'] === 'Laundry Satuan' ? ' — ' . e($item['nama_item']) : '' ?></strong>: <?= rtrim(rtrim(number_format($item['jumlah'], 2, ',', '.'), '0'), ',') ?> <?= e($item['satuan']) ?> × Rp<?= number_format($item['harga_satuan'], 0, ',', '.') ?> = Rp<?= number_format($item['subtotal'], 0, ',', '.') ?></p>
-        <?php endforeach; else: ?>
-            <p><?= e($data['layanan']) ?> — <?= $isSatuan ? number_format($data['berat'], 0, ',', '.') . ' pcs' : e($data['berat']) . ' kg' ?></p>
-        <?php endif; ?>
-        <p>Total: Rp<?= number_format($data['total_harga'], 0, ',', '.') ?></p>
-        <p>Status saat ini: <strong><?= e($data['status_laundry']) ?></strong></p>
+        <?php foreach ($rincian as $item): ?>
+            <p><strong>Laundry <?= e($item['jenis_layanan']) ?><?= $item['jenis_layanan'] === 'Satuan' ? ' — ' . e($item['nama_layanan']) : '' ?></strong>: <?= rtrim(rtrim(number_format((float) $item['jumlah'], 2, ',', '.'), '0'), ',') ?> <?= e($item['satuan']) ?> × Rp<?= number_format((float) $item['harga_satuan'], 0, ',', '.') ?> = Rp<?= number_format((float) $item['subtotal'], 0, ',', '.') ?></p>
+        <?php endforeach; ?>
+        <p>Total: Rp<?= number_format((float) $data['total_harga'], 0, ',', '.') ?></p>
+        <p>Status saat ini: <strong><?= e($data['status_pengerjaan']) ?></strong></p>
 
     </div>
 
     <hr>
 
-    <?php if ($data['status_laundry'] === 'Diambil'): ?>
+    <?php if ($data['status_pengerjaan'] === 'Diambil'): ?>
         <div class="notice notice-success" role="status">
             <span class="notice-icon">✓</span>
             <div><strong>Pesanan sudah diambil</strong><p>Status pesanan sudah final dan tidak dapat diperbarui lagi.</p></div>
@@ -126,8 +117,8 @@ $posisi = array_search(
             <div class="timeline-item">
 
                 <div class="timeline-circle
-                    <?= $index <= $posisi ? 'active' : '' ?>">
-                    <?= $index <= $posisi ? '✓' : ($index + 1) ?>
+                    <?= $posisi !== false && $index <= $posisi ? 'active' : '' ?>">
+                    <?= $posisi !== false && $index <= $posisi ? '✓' : ($index + 1) ?>
                 </div>
 
                 <div>
@@ -145,31 +136,9 @@ $posisi = array_search(
         </div>
     <?php endif; ?>
 
-    <hr>
-
-    <h2>Riwayat Perubahan</h2>
-
-    <?php foreach ($logs as $log): ?>
-
-        <div class="history-item">
-
-            <strong><?= e($log['status']) ?></strong>
-
-            <p><?= e($log['catatan']) ?></p>
-
-            <small><?= e($log['tanggal']) ?></small>
-
-        </div>
-
-    <?php endforeach; ?>
-
     <p class="small">
         Halaman akan diperbaharui otomatis.
     </p>
-
-    <?php if ($hapusPada): ?>
-        <p class="expiry-notice">Pesanan selesai dan dijadwalkan untuk dihapus otomatis pada <?= e($hapusPada) ?>.</p>
-    <?php endif; ?>
 
     <section class="tracking-contact">
         <div><strong>Butuh bantuan?</strong></div>

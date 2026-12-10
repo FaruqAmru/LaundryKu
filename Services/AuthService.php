@@ -20,8 +20,8 @@ final class AuthService
         if (!$validPassword && empty(password_get_info($user['password'])['algo'])) {
             $validPassword = hash_equals((string) $user['password'], $password);
             if ($validPassword) {
-                $upgrade = $pdo->prepare('UPDATE users SET password = ? WHERE id = ?');
-                $upgrade->execute([password_hash($password, PASSWORD_DEFAULT), $user['id']]);
+                $upgrade = $pdo->prepare('UPDATE users SET password = ? WHERE id_user = ?');
+                $upgrade->execute([password_hash($password, PASSWORD_DEFAULT), $user['id_user']]);
             }
         }
 

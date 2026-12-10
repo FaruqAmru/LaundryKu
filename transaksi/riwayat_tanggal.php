@@ -22,34 +22,20 @@ $dari = $tanggalDari->format('Y-m-d');
 $sampai = $tanggalSampai->format('Y-m-d');
 
 $stmt = $pdo->prepare(
-    'SELECT id, kode_transaksi, nama_customer, layanan, total_harga, status_laundry, tanggal
-     FROM transaksi WHERE tanggal >= ? AND tanggal < DATE_ADD(?, INTERVAL 1 DAY)'
+    "SELECT p.id_pesanan, p.kode_transaksi, pl.nama AS nama_customer,
+            COALESCE(GROUP_CONCAT(DISTINCT CONCAT('Laundry ', l.jenis_layanan) ORDER BY l.jenis_layanan SEPARATOR ' + '), '-') AS layanan,
+            p.total_harga, p.status_pengerjaan, p.tanggal_masuk
+     FROM pesanan p
+     JOIN pelanggan pl ON pl.id_pelanggan = p.id_pelanggan
+     LEFT JOIN detail_pesanan dp ON dp.id_pesanan = p.id_pesanan
+     LEFT JOIN layanan l ON l.id_layanan = dp.id_layanan
+     WHERE p.tanggal_masuk >= ? AND p.tanggal_masuk < DATE_ADD(?, INTERVAL 1 DAY)
+     GROUP BY p.id_pesanan, p.kode_transaksi, pl.nama, p.total_harga, p.status_pengerjaan, p.tanggal_masuk
+     ORDER BY p.tanggal_masuk DESC, p.id_pesanan DESC"
 );
 $stmt->execute([$dari, $sampai]);
 $pesanan = $stmt->fetchAll();
-foreach ($pesanan as &$row) {
-    $row['arsip'] = false;
-}
-unset($row);
 
-$arsipStmt = $pdo->prepare(
-    'SELECT kode_transaksi, tanggal, total_harga
-     FROM pemasukan_arsip WHERE tanggal >= ? AND tanggal < DATE_ADD(?, INTERVAL 1 DAY)'
-);
-$arsipStmt->execute([$dari, $sampai]);
-foreach ($arsipStmt->fetchAll() as $row) {
-    $pesanan[] = [
-        'id' => null,
-        'kode_transaksi' => $row['kode_transaksi'],
-        'nama_customer' => 'Data pelanggan telah diarsipkan',
-        'layanan' => 'Rincian pesanan telah dihapus',
-        'total_harga' => $row['total_harga'],
-        'status_laundry' => 'Selesai / diambil',
-        'tanggal' => $row['tanggal'],
-        'arsip' => true,
-    ];
-}
-usort($pesanan, static fn($a, $b) => strcmp($b['tanggal'], $a['tanggal']));
 $jumlahPesanan = count($pesanan);
 $totalNilai = array_sum(array_map(static fn($row) => (float) $row['total_harga'], $pesanan));
 ?>
@@ -59,7 +45,7 @@ $totalNilai = array_sum(array_map(static fn($row) => (float) $row['total_harga']
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Rekap Transaksi - LaundryKu</title>
-    <link rel="stylesheet" href="../assets/style.css?v=20261207-date-recap">
+    <link rel="stylesheet" href="../assets/style.css?v=20261209-tester-responsive">
 </head>
 <body>
 <?php $menuAktif = 'data'; include '../includes/navigation.php'; ?>
@@ -85,18 +71,18 @@ $totalNilai = array_sum(array_map(static fn($row) => (float) $row['total_harga']
 
     <div class="section-heading results-heading"><div><span class="eyebrow">DAFTAR TRANSAKSI</span><h2><?= $jumlahPesanan ?> pesanan</h2></div></div>
     <div class="table-wrap">
-        <table>
-            <thead><tr><th>Kode</th><th>Pelanggan</th><th>Layanan</th><th>Total</th><th>Status</th><th>Tanggal</th><th>Aksi</th></tr></thead>
+        <table class="history-table">
+            <thead><tr><th>Kode</th><th>Pelanggan</th><th>Layanan</th><th>Total</th><th>Status</th><th>Tanggal Masuk</th><th>Aksi</th></tr></thead>
             <tbody>
             <?php foreach ($pesanan as $row): ?>
                 <tr>
-                    <td><strong><?= e($row['kode_transaksi']) ?></strong></td>
-                    <td><?= e($row['nama_customer']) ?></td>
-                    <td><?= e($row['layanan']) ?></td>
-                    <td>Rp<?= number_format($row['total_harga'], 0, ',', '.') ?></td>
-                    <td><span class="order-status"><?= e($row['status_laundry']) ?></span></td>
-                    <td><?= e($row['tanggal']) ?></td>
-                    <td><?php if ($row['arsip']): ?><span class="muted-cell">Arsip</span><?php else: ?><a class="text-link" href="detail.php?id=<?= (int) $row['id'] ?>">Buka →</a><?php endif; ?></td>
+                    <td data-label="Kode"><strong><?= e($row['kode_transaksi']) ?></strong></td>
+                    <td data-label="Pelanggan"><?= e($row['nama_customer']) ?></td>
+                    <td data-label="Layanan"><?= e($row['layanan']) ?></td>
+                    <td data-label="Total">Rp<?= number_format((float) $row['total_harga'], 0, ',', '.') ?></td>
+                    <td data-label="Status"><span class="order-status"><?= e($row['status_pengerjaan']) ?></span></td>
+                    <td data-label="Tanggal Masuk"><?= e($row['tanggal_masuk']) ?></td>
+                    <td data-label="Aksi"><a class="action-box" href="detail.php?id=<?= (int) $row['id_pesanan'] ?>">Buka →</a></td>
                 </tr>
             <?php endforeach; ?>
             <?php if (!$pesanan): ?><tr><td colspan="7" class="empty-state">Tidak ada transaksi pada rentang tanggal ini.</td></tr><?php endif; ?>

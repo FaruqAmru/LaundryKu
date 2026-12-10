@@ -69,7 +69,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $jumlahAdmin < 2) {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Daftar Akun LaundryKu</title>
-    <link rel="stylesheet" href="<?= e(BASE_URL) ?>/assets/style.css">
+    <link rel="stylesheet" href="<?= e(BASE_URL) ?>/assets/style.css?v=20261209-tester-responsive">
 </head>
 <body>
 <main class="container login-box">

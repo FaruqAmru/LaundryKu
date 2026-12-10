@@ -2,57 +2,56 @@
 require '../config/koneksi.php';
 require '../config/auth.php';
 require '../config/whatsapp.php';
+require __DIR__ . '/../Services/TransactionService.php';
+
+use LaundryKu\Backend\Services\TransactionService;
 
 wajib_login();
 
 $id = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);
 
 if (!$id) {
-    die("ID transaksi tidak valid.");
+    die("ID pesanan tidak valid.");
 }
 
 $stmt = $pdo->prepare(
-    "SELECT * FROM transaksi WHERE id = ?"
+    "SELECT p.*, pl.nama AS nama_customer, pl.no_hp, pl.alamat, u.nama AS nama_admin
+     FROM pesanan p
+     JOIN pelanggan pl ON pl.id_pelanggan = p.id_pelanggan
+     JOIN users u ON u.id_user = p.id_user
+     WHERE p.id_pesanan = ?"
 );
 $stmt->execute([$id]);
 
 $data = $stmt->fetch();
 
 if (!$data) {
-    die("Transaksi tidak ditemukan.");
+    die("Pesanan tidak ditemukan.");
 }
 $notifikasi = $_SESSION['flash_status'] ?? null;
 unset($_SESSION['flash_status']);
 $notifikasiCustomer = $_SESSION['flash_customer'] ?? null;
 unset($_SESSION['flash_customer']);
-$isSatuan = strpos($data['layanan'], 'Laundry Satuan') === 0;
-$stmtDetail = $pdo->prepare('SELECT layanan, nama_item, jumlah, satuan, harga_satuan, subtotal FROM transaksi_detail WHERE transaksi_id = ? ORDER BY id');
+
+$stmtDetail = $pdo->prepare(
+    "SELECT l.jenis_layanan, l.nama_layanan, l.satuan, dp.jumlah, dp.harga_satuan, dp.subtotal
+     FROM detail_pesanan dp
+     JOIN layanan l ON l.id_layanan = dp.id_layanan
+     WHERE dp.id_pesanan = ?
+     ORDER BY dp.id_detail ASC"
+);
 $stmtDetail->execute([$id]);
 $rincian = $stmtDetail->fetchAll();
-$unit = $isSatuan ? 'pcs' : 'kg';
-$waPelanggan = tautan_whatsapp(
-    $data['no_hp'],
-    'Halo ' . $data['nama_customer'] . ', kami dari LaundryKu ingin menghubungi Anda terkait pesanan ' . $data['kode_transaksi'] . '.'
-);
 
-$riwayat = $pdo->prepare(
-    "SELECT sr.*, u.nama
-     FROM status_riwayat sr
-     JOIN users u ON sr.diubah_oleh = u.id
-     WHERE sr.transaksi_id = ?
-     ORDER BY sr.id DESC"
-);
+$waPelanggan = $data['no_hp']
+    ? tautan_whatsapp(
+        $data['no_hp'],
+        'Halo ' . $data['nama_customer'] . ', kami dari LaundryKu ingin menghubungi Anda terkait pesanan ' . $data['kode_transaksi'] . '.'
+    )
+    : '';
 
-$riwayat->execute([$id]);
-$logs = $riwayat->fetchAll();
-
-$status_list = [
-    'Diterima',
-    'Menunggu',
-    'Di Proses',
-    'Selesai',
-    'Diambil'
-];
+$status_list = TransactionService::STATUS;
+$posisi = array_search($data['status_pengerjaan'], $status_list, true);
 ?>
 
 <!DOCTYPE html>
@@ -60,8 +59,8 @@ $status_list = [
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Detail Transaksi</title>
-    <link rel="stylesheet" href="../assets/style.css?v=20261207-edit-services">
+    <title>Detail Pesanan</title>
+    <link rel="stylesheet" href="../assets/style.css?v=20261209-tester-responsive">
 </head>
 <body>
 
@@ -70,7 +69,7 @@ $status_list = [
 <div class="container">
 
     <div class="breadcrumb"><a href="index.php">Data Pesanan</a><span>›</span><span>Detail <?= e($data['kode_transaksi']) ?></span></div>
-    <header class="page-heading"><div><span class="eyebrow">RINCIAN PESANAN</span><h1>Detail transaksi</h1><p>Kelola proses dan pantau riwayat status.</p></div></header>
+    <header class="page-heading"><div><span class="eyebrow">RINCIAN PESANAN</span><h1>Detail pesanan</h1><p>Kelola status pengerjaan dan rincian layanan pesanan.</p></div></header>
 
     <?php if ($notifikasi): ?>
         <div class="notice notice-<?= e($notifikasi['type']) ?>" role="status">
@@ -78,18 +77,20 @@ $status_list = [
             <div><strong><?= $notifikasi['type'] === 'success' ? 'Status berhasil diperbarui' : 'Status belum berubah' ?></strong><p><?= e($notifikasi['message']) ?></p></div>
         </div>
     <?php endif; ?>
-    <?php if ($notifikasiCustomer): ?><div class="notice notice-success" role="status"><span class="notice-icon">✓</span><div><strong>Data pelanggan diperbarui</strong><p><?= e($notifikasiCustomer) ?></p></div></div><?php endif; ?>
+    <?php if ($notifikasiCustomer): ?><div class="notice notice-success" role="status"><span class="notice-icon">✓</span><div><strong>Pesanan diperbarui</strong><p><?= e($notifikasiCustomer) ?></p></div></div><?php endif; ?>
 
     <div class="detail-value">
         <div><span>Kode transaksi</span><strong><?= e($data['kode_transaksi']) ?></strong></div>
-        <div><span>Pelanggan</span><strong><?= e($data['nama_customer']) ?></strong></div>
-        <div><span>Nomor HP</span><strong><?= e($data['no_hp'] ? format_nomor_wa_lokal($data['no_hp']) : '—') ?><?php if ($waPelanggan): ?><br><a class="whatsapp-link" href="<?= e($waPelanggan) ?>" target="_blank" rel="noopener noreferrer">Hubungi di WhatsApp ↗</a><?php endif; ?><br><a class="text-link" href="edit_pelanggan.php?id=<?= (int) $data['id'] ?>">Edit data pelanggan</a></strong></div>
-        <div><span>Rincian layanan</span><strong><?php if ($rincian): foreach ($rincian as $item): ?><?= e($item['layanan']) ?><?= $item['layanan'] === 'Laundry Satuan' ? ' — ' . e($item['nama_item']) : '' ?>: <?= rtrim(rtrim(number_format($item['jumlah'], 2, ',', '.'), '0'), ',') ?> <?= e($item['satuan']) ?> × Rp<?= number_format($item['harga_satuan'], 0, ',', '.') ?> (Rp<?= number_format($item['subtotal'], 0, ',', '.') ?>)<br><?php endforeach; else: ?><?= e($data['layanan']) ?> — <?= $isSatuan ? number_format($data['berat'], 0, ',', '.') . ' pcs' : e($data['berat']) . ' kg' ?><?php endif; ?></strong></div>
-        <div><span>Total transaksi</span><strong>Rp<?= number_format($data['total_harga'], 0, ',', '.') ?></strong></div>
-        <div><span>Status saat ini</span><strong class="order-status"><?= e($data['status_laundry']) ?></strong></div>
+        <div><span>Pelanggan</span><strong><?= e($data['nama_customer']) ?><?php if (!empty($data['alamat'])): ?><br><small class="muted-cell"><?= e($data['alamat']) ?></small><?php endif; ?></strong></div>
+        <div><span>Nomor HP</span><strong><?= !empty($data['no_hp']) ? e(format_nomor_wa_lokal($data['no_hp'])) : '—' ?><?php if ($waPelanggan): ?><br><a class="whatsapp-link" href="<?= e($waPelanggan) ?>" target="_blank" rel="noopener noreferrer">Hubungi di WhatsApp ↗</a><?php endif; ?><br><a class="text-link" href="edit_pelanggan.php?id=<?= (int) $data['id_pesanan'] ?>">Edit pelanggan &amp; layanan</a></strong></div>
+        <div><span>Rincian layanan</span><strong><?php foreach ($rincian as $item): ?>Laundry <?= e($item['jenis_layanan']) ?><?= $item['jenis_layanan'] === 'Satuan' ? ' — ' . e($item['nama_layanan']) : '' ?>: <?= rtrim(rtrim(number_format((float) $item['jumlah'], 2, ',', '.'), '0'), ',') ?> <?= e($item['satuan']) ?> × Rp<?= number_format((float) $item['harga_satuan'], 0, ',', '.') ?> (Rp<?= number_format((float) $item['subtotal'], 0, ',', '.') ?>)<br><?php endforeach; ?></strong></div>
+        <div><span>Total transaksi</span><strong>Rp<?= number_format((float) $data['total_harga'], 0, ',', '.') ?></strong></div>
+        <div><span>Status saat ini</span><strong class="order-status"><?= e($data['status_pengerjaan']) ?></strong></div>
+        <div><span>Tanggal masuk</span><strong><?= e($data['tanggal_masuk']) ?><?= !empty($data['estimasi_selesai']) ? '<br><small class="muted-cell">Estimasi selesai: ' . e($data['estimasi_selesai']) . '</small>' : '' ?></strong></div>
+        <div><span>Dicatat oleh</span><strong><?= e($data['nama_admin']) ?></strong></div>
     </div>
 
-    <?php if ($data['status_laundry'] === 'Diambil'): ?>
+    <?php if ($data['status_pengerjaan'] === 'Diambil'): ?>
         <div class="notice notice-success" role="status"><span class="notice-icon">✓</span><div><strong>Pesanan sudah diambil</strong><p>Status pesanan sudah final dan tidak dapat diperbarui lagi.</p></div></div>
     <?php else: ?>
     <div class="status-update-card">
@@ -100,17 +101,14 @@ $status_list = [
         <form action="update_status.php" method="POST" id="form-status">
             <?php csrf_input(); ?>
 
-            <input type="hidden" name="id" value="<?= (int) $data['id'] ?>">
+            <input type="hidden" name="id" value="<?= (int) $data['id_pesanan'] ?>">
 
             <label for="status-pesanan">Pilih status berikutnya</label>
-            <select name="status" id="status-pesanan" data-current="<?= e($data['status_laundry']) ?>" required>
+            <select name="status" id="status-pesanan" data-current="<?= e($data['status_pengerjaan']) ?>" required>
                 <?php foreach ($status_list as $s): ?>
-                    <option value="<?= e($s) ?>" <?= $data['status_laundry'] === $s ? 'selected' : '' ?>><?= e($s) ?></option>
+                    <option value="<?= e($s) ?>" <?= $data['status_pengerjaan'] === $s ? 'selected' : '' ?>><?= e($s) ?></option>
                 <?php endforeach; ?>
             </select>
-
-            <label for="catatan-status">Catatan perubahan <span class="optional-label">(opsional)</span></label>
-            <input id="catatan-status" type="text" name="catatan" maxlength="255" placeholder="Contoh: Pakaian mulai dicuci">
 
             <p class="form-hint" id="status-hint">Pilih status yang berbeda untuk mengaktifkan tombol.</p>
             <button type="submit" id="status-submit">Simpan perubahan</button>
@@ -118,18 +116,22 @@ $status_list = [
     </div>
     <?php endif; ?>
 
-    <div class="section-heading"><div><span class="eyebrow">PERJALANAN PESANAN</span><h2>Riwayat status</h2></div></div>
-
-    <?php foreach ($logs as $log): ?>
-        <div class="history-item">
-            <strong><?= e($log['status']) ?></strong>
-            <p><?= e($log['catatan']) ?></p>
-            <small>
-                <?= e($log['tanggal']) ?>
-                - <?= e($log['nama']) ?>
-            </small>
-        </div>
-    <?php endforeach; ?>
+    <div class="section-heading"><div><span class="eyebrow">PROGRES PESANAN</span><h2>Tahap pengerjaan</h2></div></div>
+    <div class="timeline">
+        <?php foreach ($status_list as $index => $step): ?>
+            <div class="timeline-item">
+                <div class="timeline-circle <?= $posisi !== false && $index <= $posisi ? 'active' : '' ?>">
+                    <?= $posisi !== false && $index <= $posisi ? '✓' : ($index + 1) ?>
+                </div>
+                <div>
+                    <strong><?= e($step) ?></strong>
+                    <?php if ($index === $posisi): ?>
+                        <span class="current">Status Saat Ini</span>
+                    <?php endif; ?>
+                </div>
+            </div>
+        <?php endforeach; ?>
+    </div>
 
     <br>
 
@@ -144,17 +146,17 @@ $status_list = [
 <script>
 const statusSelect = document.getElementById('status-pesanan');
 if (statusSelect) {
-const statusButton = document.getElementById('status-submit');
-const statusHint = document.getElementById('status-hint');
-function sinkronkanStatus() {
-    const berubah = statusSelect.value !== statusSelect.dataset.current;
-    statusButton.disabled = !berubah;
-    statusHint.textContent = berubah
-        ? 'Status baru siap disimpan.'
-        : 'Pilih status yang berbeda untuk mengaktifkan tombol.';
-}
-statusSelect.addEventListener('change', sinkronkanStatus);
-sinkronkanStatus();
+    const statusButton = document.getElementById('status-submit');
+    const statusHint = document.getElementById('status-hint');
+    function sinkronkanStatus() {
+        const berubah = statusSelect.value !== statusSelect.dataset.current;
+        statusButton.disabled = !berubah;
+        statusHint.textContent = berubah
+            ? 'Status baru siap disimpan.'
+            : 'Pilih status yang berbeda untuk mengaktifkan tombol.';
+    }
+    statusSelect.addEventListener('change', sinkronkanStatus);
+    sinkronkanStatus();
 }
 </script>
 
