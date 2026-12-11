@@ -48,7 +48,7 @@ $totalNilai = array_sum(array_map(static fn($row) => (float) $row['total_harga']
     <link rel="stylesheet" href="../assets/style.css?v=20261209-tester-responsive">
 </head>
 <body>
-<?php $menuAktif = 'data'; include '../includes/navigation.php'; ?>
+<?php $menuAktif = 'laporan'; include '../includes/navigation.php'; ?>
 <main class="container">
     <header class="page-heading">
         <div><span class="eyebrow">REKAP TRANSAKSI</span><h1>Riwayat pesanan</h1><p>Daftar transaksi pada rentang tanggal yang dipilih.</p></div>
@@ -60,7 +60,7 @@ $totalNilai = array_sum(array_map(static fn($row) => (float) $row['total_harga']
     <form class="history-date-form" method="get" action="riwayat_tanggal.php">
         <div><label for="rekap-dari">Dari tanggal</label><input id="rekap-dari" type="date" name="tanggal_dari" value="<?= e($dari) ?>" required></div>
         <div><label for="rekap-sampai">Sampai tanggal</label><input id="rekap-sampai" type="date" name="tanggal_sampai" value="<?= e($sampai) ?>" required></div>
-        <button type="submit">Tampilkan rekap</button>
+        <button type="submit">Tampilkan laporan</button>
     </form>
 
     <div class="history-summary">
@@ -72,7 +72,7 @@ $totalNilai = array_sum(array_map(static fn($row) => (float) $row['total_harga']
     <div class="section-heading results-heading"><div><span class="eyebrow">DAFTAR TRANSAKSI</span><h2><?= $jumlahPesanan ?> pesanan</h2></div></div>
     <div class="table-wrap">
         <table class="history-table">
-            <thead><tr><th>Kode</th><th>Pelanggan</th><th>Layanan</th><th>Total</th><th>Status</th><th>Tanggal Masuk</th><th>Aksi</th></tr></thead>
+            <thead><tr><th>Kode</th><th>Customer</th><th>Layanan</th><th>Total</th><th>Status</th><th>Tanggal Masuk</th><th>Aksi</th></tr></thead>
             <tbody>
             <?php foreach ($pesanan as $row): ?>
                 <tr>

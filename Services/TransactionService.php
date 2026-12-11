@@ -2,7 +2,6 @@
 
 namespace LaundryKu\Backend\Services;
 
-use DateTimeImmutable;
 use PDO;
 use RuntimeException;
 use Throwable;
@@ -42,7 +41,6 @@ final class TransactionService
     /** Validasi dan simpan pesanan beserta rincian layanan secara atomik. */
     public static function create(PDO $pdo, array $input, int $userId): string
     {
-        $estimasi = self::parseEstimasi($input['estimasi_selesai'] ?? '');
         $services = self::getActiveServices($pdo);
         [$details, $total] = self::buildDetails($services, $input);
 
@@ -55,10 +53,10 @@ final class TransactionService
 
             $stmt = $pdo->prepare(
                 "INSERT INTO pesanan
-                 (kode_transaksi, token_tracking, id_pelanggan, id_user, estimasi_selesai, total_harga, status_pengerjaan)
-                 VALUES (?, ?, ?, ?, ?, ?, 'Diterima')"
+                 (kode_transaksi, token_tracking, id_pelanggan, id_user, total_harga, status_pengerjaan)
+                 VALUES (?, ?, ?, ?, ?, 'Diterima')"
             );
-            $stmt->execute([$kode, $token, $idPelanggan, $userId, $estimasi, $total]);
+            $stmt->execute([$kode, $token, $idPelanggan, $userId, $total]);
             $idPesanan = (int) $pdo->lastInsertId();
 
             self::insertDetails($pdo, $idPesanan, $details);
@@ -73,10 +71,9 @@ final class TransactionService
         }
     }
 
-    /** Perbarui pelanggan, estimasi, dan rincian layanan pesanan secara atomik. */
+    /** Perbarui pelanggan dan rincian layanan pesanan secara atomik. */
     public static function updateOrder(PDO $pdo, int $idPesanan, array $input): void
     {
-        $estimasi = self::parseEstimasi($input['estimasi_selesai'] ?? '');
         $services = self::getEditableServices($pdo, $idPesanan);
         [$details, $total] = self::buildDetails($services, $input);
 
@@ -91,9 +88,9 @@ final class TransactionService
             $idPelanggan = self::resolveCustomerId($pdo, $input);
 
             $update = $pdo->prepare(
-                'UPDATE pesanan SET id_pelanggan = ?, estimasi_selesai = ?, total_harga = ? WHERE id_pesanan = ?'
+                'UPDATE pesanan SET id_pelanggan = ?, total_harga = ? WHERE id_pesanan = ?'
             );
-            $update->execute([$idPelanggan, $estimasi, $total, $idPesanan]);
+            $update->execute([$idPelanggan, $total, $idPesanan]);
 
             $pdo->prepare('DELETE FROM detail_pesanan WHERE id_pesanan = ?')->execute([$idPesanan]);
             self::insertDetails($pdo, $idPesanan, $details);
@@ -166,25 +163,8 @@ final class TransactionService
 
     private static function resolveCustomerId(PDO $pdo, array $input): int
     {
-        $mode = $input['customer_mode'] ?? '';
-        $idPelangganInput = filter_var($input['id_pelanggan'] ?? null, FILTER_VALIDATE_INT);
-
-        if ($mode === 'existing' || ($mode === '' && $idPelangganInput && $idPelangganInput > 0)) {
-            if (!$idPelangganInput || $idPelangganInput < 1) {
-                throw new RuntimeException('Pilih pelanggan yang valid.');
-            }
-            $cek = $pdo->prepare('SELECT id_pelanggan FROM pelanggan WHERE id_pelanggan = ? LIMIT 1');
-            $cek->execute([$idPelangganInput]);
-            $found = $cek->fetchColumn();
-            if ($found === false) {
-                throw new RuntimeException('Data pelanggan yang dipilih tidak ditemukan.');
-            }
-            return (int) $found;
-        }
-
         $nama = trim((string) ($input['nama_customer'] ?? $input['nama'] ?? ''));
         $noHpInput = trim((string) ($input['no_hp'] ?? ''));
-        $alamatInput = trim((string) ($input['alamat'] ?? ''));
         $noHp = null;
 
         if ($noHpInput !== '') {
@@ -199,23 +179,19 @@ final class TransactionService
             throw new RuntimeException('Nama pelanggan wajib diisi (maksimal 100 karakter).');
         }
 
-        $alamat = $alamatInput !== '' ? $alamatInput : null;
-
         if ($noHp !== null) {
             $existing = $pdo->prepare('SELECT id_pelanggan FROM pelanggan WHERE no_hp = ? LIMIT 1');
             $existing->execute([$noHp]);
             $existingId = $existing->fetchColumn();
             if ($existingId !== false) {
-                $upd = $pdo->prepare(
-                    'UPDATE pelanggan SET nama = ?, alamat = COALESCE(?, alamat) WHERE id_pelanggan = ?'
-                );
-                $upd->execute([$nama, $alamat, (int) $existingId]);
+                $upd = $pdo->prepare('UPDATE pelanggan SET nama = ? WHERE id_pelanggan = ?');
+                $upd->execute([$nama, (int) $existingId]);
                 return (int) $existingId;
             }
         }
 
-        $ins = $pdo->prepare('INSERT INTO pelanggan (nama, no_hp, alamat) VALUES (?, ?, ?)');
-        $ins->execute([$nama, $noHp, $alamat]);
+        $ins = $pdo->prepare('INSERT INTO pelanggan (nama, no_hp) VALUES (?, ?)');
+        $ins->execute([$nama, $noHp]);
         return (int) $pdo->lastInsertId();
     }
 
@@ -291,18 +267,5 @@ final class TransactionService
         }
     }
 
-    private static function parseEstimasi(string $raw): ?string
-    {
-        $trimmed = trim($raw);
-        if ($trimmed === '') {
-            return null;
-        }
-        foreach (['Y-m-d\TH:i', 'Y-m-d\TH:i:s', 'Y-m-d H:i:s', 'Y-m-d H:i'] as $fmt) {
-            $dt = DateTimeImmutable::createFromFormat($fmt, $trimmed);
-            if ($dt instanceof DateTimeImmutable) {
-                return $dt->format('Y-m-d H:i:s');
-            }
-        }
-        throw new RuntimeException('Format estimasi selesai tidak valid.');
-    }
+
 }

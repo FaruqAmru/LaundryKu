@@ -13,11 +13,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     cek_csrf();
     $aksi = $_POST['aksi'] ?? '';
 
-    if ($aksi === 'create' || $aksi === 'update') {
+    if ($aksi === 'update') {
         $idEdit = filter_input(INPUT_POST, 'id_pelanggan', FILTER_VALIDATE_INT);
         $nama = trim($_POST['nama'] ?? '');
         $noHpInput = trim($_POST['no_hp'] ?? '');
-        $alamatInput = trim($_POST['alamat'] ?? '');
         $noHp = null;
 
         if ($noHpInput !== '') {
@@ -31,22 +30,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $error = 'Nama pelanggan wajib diisi (maksimal 100 karakter).';
         }
 
-        $alamat = $alamatInput !== '' ? $alamatInput : null;
-
         if ($error === '') {
             try {
-                if ($aksi === 'create') {
-                    $stmt = $pdo->prepare('INSERT INTO pelanggan (nama, no_hp, alamat) VALUES (?, ?, ?)');
-                    $stmt->execute([$nama, $noHp, $alamat]);
-                    $_SESSION['flash_pelanggan'] = ['type' => 'success', 'message' => 'Pelanggan "' . $nama . '" berhasil ditambahkan.'];
-                } else {
-                    if (!$idEdit || $idEdit < 1) {
-                        throw new RuntimeException('ID pelanggan tidak valid.');
-                    }
-                    $stmt = $pdo->prepare('UPDATE pelanggan SET nama = ?, no_hp = ?, alamat = ? WHERE id_pelanggan = ?');
-                    $stmt->execute([$nama, $noHp, $alamat, $idEdit]);
-                    $_SESSION['flash_pelanggan'] = ['type' => 'success', 'message' => 'Data pelanggan "' . $nama . '" berhasil diperbarui.'];
+                if (!$idEdit || $idEdit < 1) {
+                    throw new RuntimeException('ID pelanggan tidak valid.');
                 }
+                $stmt = $pdo->prepare('UPDATE pelanggan SET nama = ?, no_hp = ? WHERE id_pelanggan = ?');
+                $stmt->execute([$nama, $noHp, $idEdit]);
+                $_SESSION['flash_pelanggan'] = ['type' => 'success', 'message' => 'Data customer "' . $nama . '" berhasil diperbarui.'];
                 header('Location: pelanggan.php');
                 exit;
             } catch (Throwable $e) {
@@ -88,7 +79,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $editId = filter_input(INPUT_GET, 'edit', FILTER_VALIDATE_INT);
 $dataEdit = null;
 if ($editId && $editId > 0) {
-    $stmtEdit = $pdo->prepare('SELECT id_pelanggan, nama, no_hp, alamat FROM pelanggan WHERE id_pelanggan = ?');
+    $stmtEdit = $pdo->prepare('SELECT id_pelanggan, nama, no_hp FROM pelanggan WHERE id_pelanggan = ?');
     $stmtEdit->execute([$editId]);
     $dataEdit = $stmtEdit->fetch() ?: null;
 }
@@ -101,22 +92,22 @@ if ($cari !== '') {
     }
     $pencarianNomor = $cariNomor !== '' ? $cariNomor : $cari;
     $stmt = $pdo->prepare(
-        "SELECT p.id_pelanggan, p.nama, p.no_hp, p.alamat, p.diperbarui_pada,
+        "SELECT p.id_pelanggan, p.nama, p.no_hp, p.diperbarui_pada,
                 COUNT(ps.id_pesanan) AS total_pesanan, MAX(ps.tanggal_masuk) AS pesanan_terakhir
          FROM pelanggan p
          LEFT JOIN pesanan ps ON ps.id_pelanggan = p.id_pelanggan
          WHERE p.nama LIKE ? OR p.no_hp LIKE ?
-         GROUP BY p.id_pelanggan, p.nama, p.no_hp, p.alamat, p.diperbarui_pada
+         GROUP BY p.id_pelanggan, p.nama, p.no_hp, p.diperbarui_pada
          ORDER BY p.nama ASC, p.id_pelanggan DESC"
     );
     $stmt->execute(['%' . $cari . '%', '%' . $pencarianNomor . '%']);
 } else {
     $stmt = $pdo->query(
-        "SELECT p.id_pelanggan, p.nama, p.no_hp, p.alamat, p.diperbarui_pada,
+        "SELECT p.id_pelanggan, p.nama, p.no_hp, p.diperbarui_pada,
                 COUNT(ps.id_pesanan) AS total_pesanan, MAX(ps.tanggal_masuk) AS pesanan_terakhir
          FROM pelanggan p
          LEFT JOIN pesanan ps ON ps.id_pelanggan = p.id_pelanggan
-         GROUP BY p.id_pelanggan, p.nama, p.no_hp, p.alamat, p.diperbarui_pada
+         GROUP BY p.id_pelanggan, p.nama, p.no_hp, p.diperbarui_pada
          ORDER BY p.nama ASC, p.id_pelanggan DESC"
     );
 }
@@ -124,7 +115,6 @@ $pelanggan = $stmt->fetchAll();
 
 $formNama = $_POST['nama'] ?? ($dataEdit['nama'] ?? '');
 $formNoHp = $_POST['no_hp'] ?? ($dataEdit ? format_nomor_wa_lokal($dataEdit['no_hp'] ?? '') : '');
-$formAlamat = $_POST['alamat'] ?? ($dataEdit['alamat'] ?? '');
 $modeEdit = $dataEdit !== null || (($_POST['aksi'] ?? '') === 'update');
 ?>
 <!DOCTYPE html>
@@ -132,7 +122,7 @@ $modeEdit = $dataEdit !== null || (($_POST['aksi'] ?? '') === 'update');
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Data Pelanggan - LaundryKu</title>
+    <title>Customer - LaundryKu</title>
     <link rel="stylesheet" href="../assets/style.css?v=20261209-tester-responsive">
 </head>
 <body>
@@ -140,11 +130,11 @@ $modeEdit = $dataEdit !== null || (($_POST['aksi'] ?? '') === 'update');
 <main class="container">
     <header class="page-heading">
         <div>
-            <span class="eyebrow">MASTER DATA</span>
-            <h1>Data pelanggan</h1>
-            <p>Kelola data pelanggan yang terhubung langsung dengan pesanan laundry.</p>
+            <span class="eyebrow">MASTER CUSTOMER</span>
+            <h1>Customer</h1>
+            <p>Daftar customer yang tercatat melalui pesanan laundry.</p>
         </div>
-        <span class="count-badge"><?= count($pelanggan) ?> pelanggan</span>
+        <span class="count-badge"><?= count($pelanggan) ?> customer</span>
     </header>
 
     <?php if ($flash): ?>
@@ -160,14 +150,13 @@ $modeEdit = $dataEdit !== null || (($_POST['aksi'] ?? '') === 'update');
         </div>
     <?php endif; ?>
 
+    <?php if ($modeEdit): ?>
     <section class="crud-card">
-        <h2><?= $modeEdit ? 'Edit pelanggan' : 'Tambah pelanggan baru' ?></h2>
+        <h2>Edit customer</h2>
         <form method="POST" action="pelanggan.php<?= $dataEdit ? '?edit=' . (int) $dataEdit['id_pelanggan'] : '' ?>" class="crud-form">
             <?php csrf_input(); ?>
-            <input type="hidden" name="aksi" value="<?= $modeEdit ? 'update' : 'create' ?>">
-            <?php if ($modeEdit): ?>
-                <input type="hidden" name="id_pelanggan" value="<?= (int) ($dataEdit['id_pelanggan'] ?? ($_POST['id_pelanggan'] ?? 0)) ?>">
-            <?php endif; ?>
+            <input type="hidden" name="aksi" value="update">
+            <input type="hidden" name="id_pelanggan" value="<?= (int) ($dataEdit['id_pelanggan'] ?? ($_POST['id_pelanggan'] ?? 0)) ?>">
 
             <div class="crud-form-grid">
                 <div>
@@ -179,21 +168,18 @@ $modeEdit = $dataEdit !== null || (($_POST['aksi'] ?? '') === 'update');
                     <input id="no_hp" type="tel" name="no_hp" inputmode="tel" maxlength="20" value="<?= e($formNoHp) ?>" placeholder="081234567890">
                 </div>
             </div>
-            <label for="alamat">Alamat <span class="optional-label">(opsional)</span></label>
-            <textarea id="alamat" name="alamat" rows="2" placeholder="Alamat domisili pelanggan"><?= e($formAlamat) ?></textarea>
             <div class="transaction-form-actions">
-                <button type="submit"><?= $modeEdit ? 'Simpan perubahan' : 'Tambah pelanggan' ?></button>
-                <?php if ($modeEdit): ?>
-                    <a class="back-link" href="pelanggan.php">Batal edit</a>
-                <?php endif; ?>
+                <button type="submit">Simpan perubahan</button>
+                <a class="back-link" href="pelanggan.php">Batal edit</a>
             </div>
         </form>
     </section>
+    <?php endif; ?>
 
     <form class="customer-search" method="GET" action="pelanggan.php">
         <label for="q">Cari nama atau nomor WhatsApp</label>
         <input id="q" type="search" name="q" value="<?= e($cari) ?>" placeholder="Cari nama atau nomor HP (contoh: Julia atau 0812…)">
-        <button type="submit">Cari pelanggan</button>
+        <button type="submit">Cari customer</button>
         <?php if ($cari !== ''): ?><a class="clear-filter" href="pelanggan.php">Hapus pencarian</a><?php endif; ?>
     </form>
 
@@ -209,9 +195,6 @@ $modeEdit = $dataEdit !== null || (($_POST['aksi'] ?? '') === 'update');
                 <div class="customer-info">
                     <h2><?= e($orang['nama']) ?></h2>
                     <p class="customer-phone"><?= $orang['no_hp'] ? e(format_nomor_wa_lokal($orang['no_hp'])) : 'Nomor HP belum diisi' ?></p>
-                    <?php if (!empty($orang['alamat'])): ?>
-                        <p class="customer-address"><?= e($orang['alamat']) ?></p>
-                    <?php endif; ?>
                     <small><?= (int) $orang['total_pesanan'] ?> pesanan<?= $orang['pesanan_terakhir'] ? ' · terakhir ' . e($orang['pesanan_terakhir']) : '' ?></small>
                 </div>
                 <div class="card-actions">
@@ -235,8 +218,8 @@ $modeEdit = $dataEdit !== null || (($_POST['aksi'] ?? '') === 'update');
         <?php if (!$pelanggan): ?>
             <div class="customer-empty">
                 <span>♡</span>
-                <h2>Belum ada data pelanggan</h2>
-                <p>Tambahkan pelanggan melalui formulir di atas atau langsung saat mencatat pesanan baru.</p>
+                <h2>Belum ada data customer</h2>
+                <p>Data customer akan tersimpan saat membuat pesanan baru.</p>
             </div>
         <?php endif; ?>
     </div>
