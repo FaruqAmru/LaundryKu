@@ -5,9 +5,9 @@ USE laundryku;
 SET @drop_alamat_sql = IF(
     EXISTS (
         SELECT 1 FROM information_schema.columns
-        WHERE table_schema = DATABASE() AND table_name = 'pelanggan' AND column_name = 'alamat'
+        WHERE table_schema = DATABASE() AND table_name = 'customer' AND column_name = 'alamat'
     ),
-    'ALTER TABLE pelanggan DROP COLUMN alamat',
+    'ALTER TABLE customer DROP COLUMN alamat',
     'SELECT 1'
 );
 PREPARE drop_alamat_stmt FROM @drop_alamat_sql;

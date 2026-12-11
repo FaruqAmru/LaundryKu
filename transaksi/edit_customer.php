@@ -18,10 +18,10 @@ if (!$id) {
 }
 
 $stmt = $pdo->prepare(
-    'SELECT p.id_pesanan, p.kode_transaksi, p.id_pelanggan, p.total_harga,
+    'SELECT p.id_pesanan, p.kode_transaksi, p.id_customer, p.total_harga,
             pl.nama AS nama_customer, pl.no_hp
      FROM pesanan p
-     JOIN pelanggan pl ON pl.id_pelanggan = p.id_pelanggan
+     JOIN customer pl ON pl.id_customer = p.id_customer
      WHERE p.id_pesanan = ?'
 );
 $stmt->execute([$id]);
@@ -44,7 +44,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     cek_csrf();
     try {
         TransactionService::updateOrder($pdo, (int) $id, $_POST);
-        $_SESSION['flash_customer'] = 'Data pelanggan dan rincian layanan untuk pesanan ini berhasil diperbarui.';
+        $_SESSION['flash_customer'] = 'Data customer dan rincian layanan untuk pesanan ini berhasil diperbarui.';
         header('Location: detail.php?id=' . (int) $id);
         exit;
     } catch (RuntimeException $e) {
@@ -71,7 +71,7 @@ $layananSatuan = array_values(array_filter($daftarLayanan, static fn($l) => $l['
 <main class="container edit-customer-page">
     <div class="breadcrumb"><a href="index.php">Data Pesanan</a><span>›</span><a href="detail.php?id=<?= (int) $id ?>">Detail <?= e($pesanan['kode_transaksi']) ?></a><span>›</span><span>Edit pesanan</span></div>
     <a class="back-link" href="detail.php?id=<?= (int) $id ?>">← Kembali ke detail pesanan</a>
-    <header class="page-heading"><div><span class="eyebrow">KOREKSI DATA</span><h1>Edit customer &amp; layanan</h1><p>Perubahan layanan hanya berlaku untuk pesanan ini. Untuk mengubah data customer di semua pesanan, gunakan menu <a href="pelanggan.php?edit=<?= (int) $pesanan['id_pelanggan'] ?>">Customer</a>.</p></div></header>
+    <header class="page-heading"><div><span class="eyebrow">KOREKSI DATA</span><h1>Edit customer &amp; layanan</h1><p>Perubahan layanan hanya berlaku untuk pesanan ini. Untuk mengubah data customer di semua pesanan, gunakan menu <a href="customer.php?edit=<?= (int) $pesanan['id_customer'] ?>">Customer</a>.</p></div></header>
 
     <?php if ($error !== ''): ?><div class="notice notice-error" role="alert"><span class="notice-icon">!</span><div><strong>Data belum tersimpan</strong><p><?= e($error) ?></p></div></div><?php endif; ?>
 
@@ -80,7 +80,7 @@ $layananSatuan = array_values(array_filter($daftarLayanan, static fn($l) => $l['
         <div class="edit-customer-context"><span class="eyebrow">PESANAN</span><strong><?= e($pesanan['kode_transaksi']) ?></strong><small>Customer saat ini: <?= e($pesanan['nama_customer']) ?></small></div>
     </section>
 
-    <form class="edit-customer-form" method="POST" action="edit_pelanggan.php?id=<?= (int) $id ?>" id="edit-pelanggan-form">
+    <form class="edit-customer-form" method="POST" action="edit_customer.php?id=<?= (int) $id ?>" id="edit-customer-form">
         <?php csrf_input(); ?>
         <input type="hidden" name="id" value="<?= (int) $id ?>">
 

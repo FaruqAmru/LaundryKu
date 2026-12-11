@@ -15,7 +15,7 @@ if (!preg_match('/^[a-f0-9]{64}$/', $token)) {
 $stmt = $pdo->prepare(
     "SELECT p.*, pl.nama AS nama_customer, u.no_whatsapp AS no_whatsapp_admin
      FROM pesanan p
-     JOIN pelanggan pl ON pl.id_pelanggan = p.id_pelanggan
+     JOIN customer pl ON pl.id_customer = p.id_customer
      LEFT JOIN users u ON u.id_user = p.id_user
      WHERE p.token_tracking = ?
      LIMIT 1"

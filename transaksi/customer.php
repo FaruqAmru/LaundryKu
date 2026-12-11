@@ -5,8 +5,8 @@ require '../config/whatsapp.php';
 
 wajib_login();
 
-$flash = $_SESSION['flash_pelanggan'] ?? null;
-unset($_SESSION['flash_pelanggan']);
+$flash = $_SESSION['flash_customer'] ?? null;
+unset($_SESSION['flash_customer']);
 $error = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -14,7 +14,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $aksi = $_POST['aksi'] ?? '';
 
     if ($aksi === 'update') {
-        $idEdit = filter_input(INPUT_POST, 'id_pelanggan', FILTER_VALIDATE_INT);
+        $idEdit = filter_input(INPUT_POST, 'id_customer', FILTER_VALIDATE_INT);
         $nama = trim($_POST['nama'] ?? '');
         $noHpInput = trim($_POST['no_hp'] ?? '');
         $noHp = null;
@@ -27,51 +27,51 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
 
         if ($error === '' && ($nama === '' || strlen($nama) > 100)) {
-            $error = 'Nama pelanggan wajib diisi (maksimal 100 karakter).';
+            $error = 'Nama customer wajib diisi (maksimal 100 karakter).';
         }
 
         if ($error === '') {
             try {
                 if (!$idEdit || $idEdit < 1) {
-                    throw new RuntimeException('ID pelanggan tidak valid.');
+                    throw new RuntimeException('ID customer tidak valid.');
                 }
-                $stmt = $pdo->prepare('UPDATE pelanggan SET nama = ?, no_hp = ? WHERE id_pelanggan = ?');
+                $stmt = $pdo->prepare('UPDATE customer SET nama = ?, no_hp = ? WHERE id_customer = ?');
                 $stmt->execute([$nama, $noHp, $idEdit]);
-                $_SESSION['flash_pelanggan'] = ['type' => 'success', 'message' => 'Data customer "' . $nama . '" berhasil diperbarui.'];
-                header('Location: pelanggan.php');
+                $_SESSION['flash_customer'] = ['type' => 'success', 'message' => 'Data customer "' . $nama . '" berhasil diperbarui.'];
+                header('Location: customer.php');
                 exit;
             } catch (Throwable $e) {
                 error_log($e->getMessage());
-                $error = $e instanceof RuntimeException ? $e->getMessage() : 'Data pelanggan gagal disimpan.';
+                $error = $e instanceof RuntimeException ? $e->getMessage() : 'Data customer gagal disimpan.';
             }
         }
     } elseif ($aksi === 'delete') {
-        $idHapus = filter_input(INPUT_POST, 'id_pelanggan', FILTER_VALIDATE_INT);
+        $idHapus = filter_input(INPUT_POST, 'id_customer', FILTER_VALIDATE_INT);
         if (!$idHapus || $idHapus < 1) {
-            $_SESSION['flash_pelanggan'] = ['type' => 'error', 'message' => 'ID pelanggan tidak valid.'];
+            $_SESSION['flash_customer'] = ['type' => 'error', 'message' => 'ID customer tidak valid.'];
         } else {
             try {
-                $cek = $pdo->prepare('SELECT COUNT(*) FROM pesanan WHERE id_pelanggan = ?');
+                $cek = $pdo->prepare('SELECT COUNT(*) FROM pesanan WHERE id_customer = ?');
                 $cek->execute([$idHapus]);
                 if ((int) $cek->fetchColumn() > 0) {
-                    $_SESSION['flash_pelanggan'] = [
+                    $_SESSION['flash_customer'] = [
                         'type' => 'error',
-                        'message' => 'Pelanggan tidak dapat dihapus karena masih memiliki riwayat pesanan (integritas relasi).'
+                        'message' => 'Customer tidak dapat dihapus karena masih memiliki riwayat pesanan (integritas relasi).'
                     ];
                 } else {
-                    $hapus = $pdo->prepare('DELETE FROM pelanggan WHERE id_pelanggan = ?');
+                    $hapus = $pdo->prepare('DELETE FROM customer WHERE id_customer = ?');
                     $hapus->execute([$idHapus]);
-                    $_SESSION['flash_pelanggan'] = ['type' => 'success', 'message' => 'Data pelanggan berhasil dihapus.'];
+                    $_SESSION['flash_customer'] = ['type' => 'success', 'message' => 'Data customer berhasil dihapus.'];
                 }
             } catch (PDOException $e) {
                 error_log($e->getMessage());
-                $_SESSION['flash_pelanggan'] = [
+                $_SESSION['flash_customer'] = [
                     'type' => 'error',
-                    'message' => 'Pelanggan tidak dapat dihapus karena masih terhubung dengan pesanan.'
+                    'message' => 'Customer tidak dapat dihapus karena masih terhubung dengan pesanan.'
                 ];
             }
         }
-        header('Location: pelanggan.php');
+        header('Location: customer.php');
         exit;
     }
 }
@@ -79,7 +79,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $editId = filter_input(INPUT_GET, 'edit', FILTER_VALIDATE_INT);
 $dataEdit = null;
 if ($editId && $editId > 0) {
-    $stmtEdit = $pdo->prepare('SELECT id_pelanggan, nama, no_hp FROM pelanggan WHERE id_pelanggan = ?');
+    $stmtEdit = $pdo->prepare('SELECT id_customer, nama, no_hp FROM customer WHERE id_customer = ?');
     $stmtEdit->execute([$editId]);
     $dataEdit = $stmtEdit->fetch() ?: null;
 }
@@ -92,26 +92,26 @@ if ($cari !== '') {
     }
     $pencarianNomor = $cariNomor !== '' ? $cariNomor : $cari;
     $stmt = $pdo->prepare(
-        "SELECT p.id_pelanggan, p.nama, p.no_hp, p.diperbarui_pada,
+        "SELECT p.id_customer, p.nama, p.no_hp, p.diperbarui_pada,
                 COUNT(ps.id_pesanan) AS total_pesanan, MAX(ps.tanggal_masuk) AS pesanan_terakhir
-         FROM pelanggan p
-         LEFT JOIN pesanan ps ON ps.id_pelanggan = p.id_pelanggan
+         FROM customer p
+         LEFT JOIN pesanan ps ON ps.id_customer = p.id_customer
          WHERE p.nama LIKE ? OR p.no_hp LIKE ?
-         GROUP BY p.id_pelanggan, p.nama, p.no_hp, p.diperbarui_pada
-         ORDER BY p.nama ASC, p.id_pelanggan DESC"
+         GROUP BY p.id_customer, p.nama, p.no_hp, p.diperbarui_pada
+         ORDER BY p.nama ASC, p.id_customer DESC"
     );
     $stmt->execute(['%' . $cari . '%', '%' . $pencarianNomor . '%']);
 } else {
     $stmt = $pdo->query(
-        "SELECT p.id_pelanggan, p.nama, p.no_hp, p.diperbarui_pada,
+        "SELECT p.id_customer, p.nama, p.no_hp, p.diperbarui_pada,
                 COUNT(ps.id_pesanan) AS total_pesanan, MAX(ps.tanggal_masuk) AS pesanan_terakhir
-         FROM pelanggan p
-         LEFT JOIN pesanan ps ON ps.id_pelanggan = p.id_pelanggan
-         GROUP BY p.id_pelanggan, p.nama, p.no_hp, p.diperbarui_pada
-         ORDER BY p.nama ASC, p.id_pelanggan DESC"
+         FROM customer p
+         LEFT JOIN pesanan ps ON ps.id_customer = p.id_customer
+         GROUP BY p.id_customer, p.nama, p.no_hp, p.diperbarui_pada
+         ORDER BY p.nama ASC, p.id_customer DESC"
     );
 }
-$pelanggan = $stmt->fetchAll();
+$customer = $stmt->fetchAll();
 
 $formNama = $_POST['nama'] ?? ($dataEdit['nama'] ?? '');
 $formNoHp = $_POST['no_hp'] ?? ($dataEdit ? format_nomor_wa_lokal($dataEdit['no_hp'] ?? '') : '');
@@ -126,7 +126,7 @@ $modeEdit = $dataEdit !== null || (($_POST['aksi'] ?? '') === 'update');
     <link rel="stylesheet" href="../assets/style.css?v=20261209-tester-responsive">
 </head>
 <body>
-<?php $menuAktif = 'pelanggan'; include '../includes/navigation.php'; ?>
+<?php $menuAktif = 'customer'; include '../includes/navigation.php'; ?>
 <main class="container">
     <header class="page-heading">
         <div>
@@ -134,7 +134,7 @@ $modeEdit = $dataEdit !== null || (($_POST['aksi'] ?? '') === 'update');
             <h1>Customer</h1>
             <p>Daftar customer yang tercatat melalui pesanan laundry.</p>
         </div>
-        <span class="count-badge"><?= count($pelanggan) ?> customer</span>
+        <span class="count-badge"><?= count($customer) ?> customer</span>
     </header>
 
     <?php if ($flash): ?>
@@ -153,14 +153,14 @@ $modeEdit = $dataEdit !== null || (($_POST['aksi'] ?? '') === 'update');
     <?php if ($modeEdit): ?>
     <section class="crud-card">
         <h2>Edit customer</h2>
-        <form method="POST" action="pelanggan.php<?= $dataEdit ? '?edit=' . (int) $dataEdit['id_pelanggan'] : '' ?>" class="crud-form">
+        <form method="POST" action="customer.php<?= $dataEdit ? '?edit=' . (int) $dataEdit['id_customer'] : '' ?>" class="crud-form">
             <?php csrf_input(); ?>
             <input type="hidden" name="aksi" value="update">
-            <input type="hidden" name="id_pelanggan" value="<?= (int) ($dataEdit['id_pelanggan'] ?? ($_POST['id_pelanggan'] ?? 0)) ?>">
+            <input type="hidden" name="id_customer" value="<?= (int) ($dataEdit['id_customer'] ?? ($_POST['id_customer'] ?? 0)) ?>">
 
             <div class="crud-form-grid">
                 <div>
-                    <label for="nama">Nama pelanggan</label>
+                    <label for="nama">Nama customer</label>
                     <input id="nama" type="text" name="nama" maxlength="100" value="<?= e($formNama) ?>" required>
                 </div>
                 <div>
@@ -170,21 +170,21 @@ $modeEdit = $dataEdit !== null || (($_POST['aksi'] ?? '') === 'update');
             </div>
             <div class="transaction-form-actions">
                 <button type="submit">Simpan perubahan</button>
-                <a class="back-link" href="pelanggan.php">Batal edit</a>
+                <a class="back-link" href="customer.php">Batal edit</a>
             </div>
         </form>
     </section>
     <?php endif; ?>
 
-    <form class="customer-search" method="GET" action="pelanggan.php">
+    <form class="customer-search" method="GET" action="customer.php">
         <label for="q">Cari nama atau nomor WhatsApp</label>
         <input id="q" type="search" name="q" value="<?= e($cari) ?>" placeholder="Cari nama atau nomor HP (contoh: Julia atau 0812…)">
         <button type="submit">Cari customer</button>
-        <?php if ($cari !== ''): ?><a class="clear-filter" href="pelanggan.php">Hapus pencarian</a><?php endif; ?>
+        <?php if ($cari !== ''): ?><a class="clear-filter" href="customer.php">Hapus pencarian</a><?php endif; ?>
     </form>
 
     <div class="customer-grid">
-        <?php foreach ($pelanggan as $orang): ?>
+        <?php foreach ($customer as $orang): ?>
             <?php
             $wa = $orang['no_hp']
                 ? tautan_whatsapp($orang['no_hp'], 'Halo ' . $orang['nama'] . ', kami dari LaundryKu ingin menghubungi Anda terkait pesanan laundry.')
@@ -201,12 +201,12 @@ $modeEdit = $dataEdit !== null || (($_POST['aksi'] ?? '') === 'update');
                     <?php if ($wa): ?>
                         <a class="whatsapp-link action-box" href="<?= e($wa) ?>" target="_blank" rel="noopener noreferrer" aria-label="Hubungi <?= e($orang['nama']) ?> lewat WhatsApp">WhatsApp ↗</a>
                     <?php endif; ?>
-                    <a class="action-box" href="pelanggan.php?edit=<?= (int) $orang['id_pelanggan'] ?>">Edit</a>
+                    <a class="action-box" href="customer.php?edit=<?= (int) $orang['id_customer'] ?>">Edit</a>
                     <?php if ((int) $orang['total_pesanan'] === 0): ?>
-                        <form class="delete-order-form" method="POST" action="pelanggan.php" data-confirm="Hapus pelanggan <?= e($orang['nama']) ?>?">
+                        <form class="delete-order-form" method="POST" action="customer.php" data-confirm="Hapus customer <?= e($orang['nama']) ?>?">
                             <?php csrf_input(); ?>
                             <input type="hidden" name="aksi" value="delete">
-                            <input type="hidden" name="id_pelanggan" value="<?= (int) $orang['id_pelanggan'] ?>">
+                            <input type="hidden" name="id_customer" value="<?= (int) $orang['id_customer'] ?>">
                             <button type="submit" class="delete-order-button action-delete">Hapus</button>
                         </form>
                     <?php else: ?>
@@ -215,7 +215,7 @@ $modeEdit = $dataEdit !== null || (($_POST['aksi'] ?? '') === 'update');
                 </div>
             </article>
         <?php endforeach; ?>
-        <?php if (!$pelanggan): ?>
+        <?php if (!$customer): ?>
             <div class="customer-empty">
                 <span>♡</span>
                 <h2>Belum ada data customer</h2>

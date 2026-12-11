@@ -20,7 +20,7 @@ $transaksi = $pdo->query(
             COALESCE(GROUP_CONCAT(DISTINCT CONCAT('Laundry ', l.jenis_layanan) ORDER BY l.jenis_layanan SEPARATOR ' + '), '-') AS layanan,
             p.total_harga, p.status_pengerjaan, p.tanggal_masuk
      FROM pesanan p
-     JOIN pelanggan pl ON pl.id_pelanggan = p.id_pelanggan
+     JOIN customer pl ON pl.id_customer = p.id_customer
      LEFT JOIN detail_pesanan dp ON dp.id_pesanan = p.id_pesanan
      LEFT JOIN layanan l ON l.id_layanan = dp.id_layanan
      GROUP BY p.id_pesanan, p.kode_transaksi, pl.nama, p.total_harga, p.status_pengerjaan, p.tanggal_masuk
@@ -71,7 +71,7 @@ $nilaiMaksimum = max(array_column($grafikMingguan, 'nilai')) ?: 1;
         </header>
 
         <div class="section-heading"><div><span class="eyebrow">RINGKASAN PEMASUKAN</span><h2>Nilai transaksi</h2></div>
-            <a class="count-badge" href="transaksi/riwayat_tanggal.php">Lihat Laporan →</a>
+
         </div>
         <div class="revenue-grid">
             <article class="revenue-card"><span>Hari ini</span><strong>Rp<?= number_format((float) $ringkasan['hari_ini'], 0, ',', '.') ?></strong><small>Nilai transaksi dibuat hari ini</small></article>
@@ -101,7 +101,7 @@ $nilaiMaksimum = max(array_column($grafikMingguan, 'nilai')) ?: 1;
         </section>
 
         <div class="section-heading"><div><span class="eyebrow">AKTIVITAS TERBARU</span><h2>Pesanan terbaru</h2></div><a class="text-link" href="transaksi/index.php">Lihat semua pesanan →</a></div>
-
+        <br>
         <div class="table-wrap">
             <table>
                 <thead>

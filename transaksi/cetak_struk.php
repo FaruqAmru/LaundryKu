@@ -10,7 +10,7 @@ $kode = $_GET['kode'] ?? '';
 $stmt = $pdo->prepare(
     "SELECT p.*, pl.nama AS nama_customer, u.nama AS nama_admin, u.no_whatsapp AS no_whatsapp_admin
      FROM pesanan p
-     JOIN pelanggan pl ON pl.id_pelanggan = p.id_pelanggan
+     JOIN customer pl ON pl.id_customer = p.id_customer
      JOIN users u ON u.id_user = p.id_user
      WHERE p.kode_transaksi = ?"
 );
@@ -79,7 +79,7 @@ $qrImage = (new \chillerlan\QRCode\QRCode())->render($trackingUrl);
             <span class="thermal-status"><?= e($data['status_pengerjaan']) ?></span>
         </div>
         <div class="thermal-meta thermal-customer">
-            <span>Pelanggan</span>
+            <span>Customer</span>
             <strong><?= e($data['nama_customer']) ?></strong>
         </div>
 
