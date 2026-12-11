@@ -43,13 +43,13 @@ $jumlahHasil = (int) $jumlahStmt->fetchColumn();
 $stmt = $pdo->prepare(
     "SELECT p.id_pesanan, p.kode_transaksi, pl.nama AS nama_customer, pl.no_hp,
             COALESCE(GROUP_CONCAT(DISTINCT CONCAT('Laundry ', l.jenis_layanan) ORDER BY l.jenis_layanan SEPARATOR ' + '), '-') AS layanan,
-            p.total_harga, p.status_pengerjaan, p.tanggal_masuk, p.estimasi_selesai
+            p.total_harga, p.status_pengerjaan, p.tanggal_masuk
      FROM pesanan p
      JOIN pelanggan pl ON pl.id_pelanggan = p.id_pelanggan
      LEFT JOIN detail_pesanan dp ON dp.id_pesanan = p.id_pesanan
      LEFT JOIN layanan l ON l.id_layanan = dp.id_layanan
      $kondisi
-     GROUP BY p.id_pesanan, p.kode_transaksi, pl.nama, pl.no_hp, p.total_harga, p.status_pengerjaan, p.tanggal_masuk, p.estimasi_selesai
+     GROUP BY p.id_pesanan, p.kode_transaksi, pl.nama, pl.no_hp, p.total_harga, p.status_pengerjaan, p.tanggal_masuk
      ORDER BY p.tanggal_masuk DESC, p.id_pesanan DESC"
 );
 $stmt->execute($parameter);
@@ -94,7 +94,7 @@ $pesanan = $stmt->fetchAll();
     <div class="section-heading results-heading"><div><span class="eyebrow">HASIL</span><h2><?= $jumlahHasil ?> pesanan</h2></div></div>
     <div class="table-wrap">
         <table class="order-table">
-            <thead><tr><th>Kode</th><th>Pelanggan</th><th>Kontak</th><th>Layanan</th><th>Total</th><th>Status</th><th>Tanggal Masuk</th><th>Aksi</th></tr></thead>
+            <thead><tr><th>Kode</th><th>Customer</th><th>Kontak</th><th>Layanan</th><th>Total</th><th>Status</th><th>Tanggal Masuk</th><th>Aksi</th></tr></thead>
             <tbody>
             <?php foreach ($pesanan as $row): ?>
                 <tr>

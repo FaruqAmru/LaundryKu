@@ -18,8 +18,8 @@ if (!$id) {
 }
 
 $stmt = $pdo->prepare(
-    'SELECT p.id_pesanan, p.kode_transaksi, p.id_pelanggan, p.estimasi_selesai, p.total_harga,
-            pl.nama AS nama_customer, pl.no_hp, pl.alamat
+    'SELECT p.id_pesanan, p.kode_transaksi, p.id_pelanggan, p.total_harga,
+            pl.nama AS nama_customer, pl.no_hp
      FROM pesanan p
      JOIN pelanggan pl ON pl.id_pelanggan = p.id_pelanggan
      WHERE p.id_pesanan = ?'
@@ -30,10 +30,6 @@ if (!$pesanan) {
     header('Location: index.php');
     exit;
 }
-
-$daftarPelanggan = $pdo->query(
-    'SELECT id_pelanggan, nama, no_hp FROM pelanggan ORDER BY nama ASC, id_pelanggan DESC'
-)->fetchAll();
 
 $daftarLayanan = TransactionService::getEditableServices($pdo, $id);
 $stmtRincian = $pdo->prepare('SELECT id_layanan, jumlah FROM detail_pesanan WHERE id_pesanan = ?');
@@ -59,9 +55,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-$modePost = $_POST['customer_mode'] ?? 'existing';
-$selectedPelangganId = (int) ($_POST['id_pelanggan'] ?? $pesanan['id_pelanggan']);
-$estimasiValue = $_POST['estimasi_selesai'] ?? ($pesanan['estimasi_selesai'] ? date('Y-m-d\TH:i', strtotime($pesanan['estimasi_selesai'])) : '');
 $layananKiloan = array_values(array_filter($daftarLayanan, static fn($l) => $l['jenis_layanan'] === 'Kiloan'));
 $layananSatuan = array_values(array_filter($daftarLayanan, static fn($l) => $l['jenis_layanan'] === 'Satuan'));
 ?>
@@ -78,13 +71,13 @@ $layananSatuan = array_values(array_filter($daftarLayanan, static fn($l) => $l['
 <main class="container edit-customer-page">
     <div class="breadcrumb"><a href="index.php">Data Pesanan</a><span>›</span><a href="detail.php?id=<?= (int) $id ?>">Detail <?= e($pesanan['kode_transaksi']) ?></a><span>›</span><span>Edit pesanan</span></div>
     <a class="back-link" href="detail.php?id=<?= (int) $id ?>">← Kembali ke detail pesanan</a>
-    <header class="page-heading"><div><span class="eyebrow">KOREKSI DATA</span><h1>Edit pelanggan &amp; layanan</h1><p>Perubahan layanan hanya berlaku untuk pesanan ini. Untuk mengubah nama/HP master pelanggan tanpa ganti pemilik, gunakan menu <a href="pelanggan.php?edit=<?= (int) $pesanan['id_pelanggan'] ?>">Data Pelanggan</a>.</p></div></header>
+    <header class="page-heading"><div><span class="eyebrow">KOREKSI DATA</span><h1>Edit customer &amp; layanan</h1><p>Perubahan layanan hanya berlaku untuk pesanan ini. Untuk mengubah data customer di semua pesanan, gunakan menu <a href="pelanggan.php?edit=<?= (int) $pesanan['id_pelanggan'] ?>">Customer</a>.</p></div></header>
 
     <?php if ($error !== ''): ?><div class="notice notice-error" role="alert"><span class="notice-icon">!</span><div><strong>Data belum tersimpan</strong><p><?= e($error) ?></p></div></div><?php endif; ?>
 
     <section class="edit-customer-card">
         <div class="edit-customer-avatar"><?= e(strtoupper(substr($pesanan['nama_customer'], 0, 1))) ?></div>
-        <div class="edit-customer-context"><span class="eyebrow">PESANAN</span><strong><?= e($pesanan['kode_transaksi']) ?></strong><small>Pelanggan saat ini: <?= e($pesanan['nama_customer']) ?></small></div>
+        <div class="edit-customer-context"><span class="eyebrow">PESANAN</span><strong><?= e($pesanan['kode_transaksi']) ?></strong><small>Customer saat ini: <?= e($pesanan['nama_customer']) ?></small></div>
     </section>
 
     <form class="edit-customer-form" method="POST" action="edit_pelanggan.php?id=<?= (int) $id ?>" id="edit-pelanggan-form">
@@ -92,36 +85,12 @@ $layananSatuan = array_values(array_filter($daftarLayanan, static fn($l) => $l['
         <input type="hidden" name="id" value="<?= (int) $id ?>">
 
         <fieldset class="service-choice">
-            <legend>Pelanggan pesanan</legend>
-            <div class="customer-mode-switch">
-                <label><input type="radio" name="customer_mode" value="existing" <?= $modePost !== 'new' ? 'checked' : '' ?>> Pilih pelanggan terdaftar</label>
-                <label><input type="radio" name="customer_mode" value="new" <?= $modePost === 'new' ? 'checked' : '' ?>> Daftarkan pelanggan baru</label>
-            </div>
-
-            <div id="edit-panel-lama" <?= $modePost === 'new' ? 'hidden' : '' ?>>
-                <label for="id_pelanggan">Pelanggan</label>
-                <select id="id_pelanggan" name="id_pelanggan">
-                    <?php foreach ($daftarPelanggan as $pl): ?>
-                        <?php $hpTampil = $pl['no_hp'] ? format_nomor_wa_lokal($pl['no_hp']) : 'Tanpa no. HP'; ?>
-                        <option value="<?= (int) $pl['id_pelanggan'] ?>" <?= $selectedPelangganId === (int) $pl['id_pelanggan'] ? 'selected' : '' ?>>
-                            <?= e($pl['nama']) ?> (<?= e($hpTampil) ?>)
-                        </option>
-                    <?php endforeach; ?>
-                </select>
-            </div>
-
-            <div id="edit-panel-baru" <?= $modePost === 'new' ? '' : 'hidden' ?>>
-                <label for="nama_customer">Nama pelanggan baru</label>
-                <input id="nama_customer" name="nama_customer" maxlength="100" value="<?= e($_POST['nama_customer'] ?? '') ?>">
-                <label for="no_hp">Nomor WhatsApp <span class="optional-label">(opsional)</span></label>
-                <input id="no_hp" type="tel" inputmode="tel" autocomplete="tel" name="no_hp" maxlength="20" value="<?= e($_POST['no_hp'] ?? '') ?>" placeholder="081234567890">
-                <label for="alamat">Alamat <span class="optional-label">(opsional)</span></label>
-                <input id="alamat" type="text" name="alamat" value="<?= e($_POST['alamat'] ?? '') ?>">
-            </div>
+            <legend>Data customer</legend>
+            <label for="nama_customer">Nama customer</label>
+            <input id="nama_customer" name="nama_customer" maxlength="100" value="<?= e($_POST['nama_customer'] ?? $pesanan['nama_customer']) ?>" required>
+            <label for="no_hp">Nomor WhatsApp <span class="optional-label">(opsional)</span></label>
+            <input id="no_hp" type="tel" inputmode="tel" autocomplete="tel" name="no_hp" maxlength="20" value="<?= e($_POST['no_hp'] ?? format_nomor_wa_lokal($pesanan['no_hp'] ?? '')) ?>" placeholder="081234567890">
         </fieldset>
-
-        <label for="estimasi_selesai">Estimasi selesai <span class="optional-label">(opsional)</span></label>
-        <input id="estimasi_selesai" type="datetime-local" name="estimasi_selesai" value="<?= e($estimasiValue) ?>">
 
         <fieldset class="service-choice edit-service-choice">
             <legend>Layanan pesanan</legend>
@@ -156,21 +125,6 @@ $layananSatuan = array_values(array_filter($daftarLayanan, static fn($l) => $l['
 
 </main>
 <script>
-const modeRadios = document.querySelectorAll('input[name="customer_mode"]');
-const panelLama = document.getElementById('edit-panel-lama');
-const panelBaru = document.getElementById('edit-panel-baru');
-const namaBaru = document.getElementById('nama_customer');
-
-function sinkronModeEdit() {
-    const dipilih = document.querySelector('input[name="customer_mode"]:checked')?.value || 'existing';
-    const baru = dipilih === 'new';
-    panelLama.hidden = baru;
-    panelBaru.hidden = !baru;
-    namaBaru.required = baru;
-}
-modeRadios.forEach(r => r.addEventListener('change', sinkronModeEdit));
-sinkronModeEdit();
-
 const checks = document.querySelectorAll('.edit-srv-check');
 const editPreview = document.getElementById('edit-total-preview');
 const formatRupiah = nilai => new Intl.NumberFormat('id-ID').format(Math.round(nilai));

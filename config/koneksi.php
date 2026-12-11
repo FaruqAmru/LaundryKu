@@ -77,7 +77,6 @@ $pdo->exec("CREATE TABLE IF NOT EXISTS pelanggan (
     id_pelanggan INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     nama VARCHAR(100) NOT NULL,
     no_hp VARCHAR(20) NULL,
-    alamat TEXT NULL,
     diperbarui_pada DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     INDEX idx_pelanggan_nama_hp (nama, no_hp)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
@@ -98,7 +97,6 @@ $pdo->exec("CREATE TABLE IF NOT EXISTS pesanan (
     id_pelanggan INT UNSIGNED NOT NULL,
     id_user INT UNSIGNED NOT NULL,
     tanggal_masuk DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    estimasi_selesai DATETIME NULL,
     total_harga DECIMAL(12,2) NOT NULL,
     status_pengerjaan ENUM('Diterima','Menunggu','Di Proses','Selesai','Diambil') NOT NULL DEFAULT 'Diterima',
     CONSTRAINT fk_pesanan_pelanggan FOREIGN KEY (id_pelanggan) REFERENCES pelanggan(id_pelanggan) ON DELETE RESTRICT,

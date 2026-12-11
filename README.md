@@ -27,6 +27,6 @@ Service menerima koneksi PDO sebagai parameter. Dengan begitu aturan bisnis tida
 
 ## Instalasi database
 
-Impor `database.sql` untuk instalasi baru. Aplikasi ini mengikuti skema Tester: `users`, `pelanggan`, `layanan`, `pesanan`, dan `detail_pesanan`. Jika database `laundryku` yang ada masih memakai tabel `transaksi`, `status_riwayat`, atau `transaksi_detail`, ekspor cadangan dan migrasikan datanya sebelum dipakai; jangan menimpa tabel lama dengan impor instalasi baru. Pemeriksaan skema di `config/koneksi.php` akan menampilkan pesan jika struktur yang tersambung belum cocok.
+Impor `database.sql` untuk instalasi baru. Aplikasi ini mengikuti skema Tester: `users`, `pelanggan`, `layanan`, `pesanan`, dan `detail_pesanan`. Data customer hanya menyimpan nama dan nomor HP; pesanan tidak menyimpan alamat atau estimasi selesai. Jika database `laundryku` yang ada masih memakai tabel `transaksi`, `status_riwayat`, atau `transaksi_detail`, ekspor cadangan dan migrasikan datanya sebelum dipakai; jangan menimpa tabel lama dengan impor instalasi baru. Untuk database Tester lama, jalankan `database_migrasi_hapus_alamat_estimasi.sql` agar dua kolom yang tidak digunakan ikut dihapus. Pemeriksaan skema di `config/koneksi.php` akan menampilkan pesan jika struktur tabel intinya belum cocok.
 
-Riwayat transaksi tetap dibuka dari formulir rentang tanggal di Dashboard dan tampil pada halaman tersendiri. Halaman tersebut tidak ditambahkan ke menu navigasi utama.
+Riwayat transaksi dibuka melalui menu `Laporan` atau tombol `Lihat Laporan` di Dashboard dan tampil pada halaman tersendiri. Rentang tanggal dipilih di halaman laporan.

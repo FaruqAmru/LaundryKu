@@ -4,9 +4,6 @@ require 'config/auth.php';
 
 wajib_login();
 
-$tanggalRekapAkhir = new DateTimeImmutable('today');
-$tanggalRekapAwal = $tanggalRekapAkhir->modify('-6 days');
-
 $ringkasan = $pdo->query(
     "SELECT
         COUNT(*) AS total_pesanan,
@@ -74,17 +71,7 @@ $nilaiMaksimum = max(array_column($grafikMingguan, 'nilai')) ?: 1;
         </header>
 
         <div class="section-heading"><div><span class="eyebrow">RINGKASAN PEMASUKAN</span><h2>Nilai transaksi</h2></div>
-            <details class="date-recap-picker">
-                <summary class="count-badge">Berdasarkan tanggal pesanan</summary>
-                <form class="date-recap-form" method="get" action="transaksi/riwayat_tanggal.php">
-                    <strong>Pilih rentang tanggal</strong>
-                    <label for="tanggal-rekap-dari">Dari tanggal</label>
-                    <input id="tanggal-rekap-dari" type="date" name="tanggal_dari" value="<?= e($tanggalRekapAwal->format('Y-m-d')) ?>" required>
-                    <label for="tanggal-rekap-sampai">Sampai tanggal</label>
-                    <input id="tanggal-rekap-sampai" type="date" name="tanggal_sampai" value="<?= e($tanggalRekapAkhir->format('Y-m-d')) ?>" required>
-                    <button type="submit">Tampilkan rekap</button>
-                </form>
-            </details>
+            <a class="count-badge" href="transaksi/riwayat_tanggal.php">Lihat Laporan →</a>
         </div>
         <div class="revenue-grid">
             <article class="revenue-card"><span>Hari ini</span><strong>Rp<?= number_format((float) $ringkasan['hari_ini'], 0, ',', '.') ?></strong><small>Nilai transaksi dibuat hari ini</small></article>

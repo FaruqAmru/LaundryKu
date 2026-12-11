@@ -87,9 +87,6 @@ $posisi = array_search(
 
         <p>Nama: <?= e($data['nama_customer']) ?></p>
         <p>Tanggal masuk: <?= e($data['tanggal_masuk']) ?></p>
-        <?php if (!empty($data['estimasi_selesai'])): ?>
-            <p>Estimasi selesai: <?= e($data['estimasi_selesai']) ?></p>
-        <?php endif; ?>
 
         <p>Layanan:</p>
         <?php foreach ($rincian as $item): ?>

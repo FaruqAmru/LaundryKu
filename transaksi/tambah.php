@@ -8,10 +8,6 @@ use LaundryKu\Backend\Services\TransactionService;
 
 wajib_login();
 
-$daftarPelanggan = $pdo->query(
-    'SELECT id_pelanggan, nama, no_hp, alamat FROM pelanggan ORDER BY nama ASC, id_pelanggan DESC'
-)->fetchAll();
-
 $daftarLayanan = TransactionService::getActiveServices($pdo);
 $layananKiloan = array_values(array_filter($daftarLayanan, static fn($l) => $l['jenis_layanan'] === 'Kiloan'));
 $layananSatuan = array_values(array_filter($daftarLayanan, static fn($l) => $l['jenis_layanan'] === 'Satuan'));
@@ -40,41 +36,13 @@ $layananSatuan = array_values(array_filter($daftarLayanan, static fn($l) => $l['
         <?php csrf_input(); ?>
 
         <fieldset class="service-choice">
-            <legend>Data pelanggan</legend>
-            <div class="customer-mode-switch">
-                <label><input type="radio" name="customer_mode" value="new" <?= !$daftarPelanggan ? 'checked' : 'checked' ?>> Pelanggan baru / otomatis</label>
-                <?php if ($daftarPelanggan): ?>
-                    <label><input type="radio" name="customer_mode" value="existing"> Pilih pelanggan terdaftar</label>
-                <?php endif; ?>
-            </div>
+            <legend>Data customer baru</legend>
+            <label for="nama_customer">Nama customer</label>
+            <input id="nama_customer" type="text" name="nama_customer" maxlength="100" required>
 
-            <div id="panel-pelanggan-baru">
-                <label for="nama_customer">Nama customer</label>
-                <input id="nama_customer" type="text" name="nama_customer" maxlength="100" required>
-
-                <label for="no_hp">Nomor HP / WhatsApp <span class="optional-label">(opsional)</span></label>
-                <input id="no_hp" type="tel" name="no_hp" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="Contoh: 081234567890">
-
-                <label for="alamat">Alamat <span class="optional-label">(opsional)</span></label>
-                <input id="alamat" type="text" name="alamat" placeholder="Contoh: Jl. Kenari No. 44">
-            </div>
-
-            <?php if ($daftarPelanggan): ?>
-            <div id="panel-pelanggan-lama" hidden>
-                <label for="id_pelanggan">Pilih pelanggan</label>
-                <select id="id_pelanggan" name="id_pelanggan">
-                    <option value="">-- Pilih pelanggan --</option>
-                    <?php foreach ($daftarPelanggan as $pl): ?>
-                        <?php $hpTampil = $pl['no_hp'] ? format_nomor_wa_lokal($pl['no_hp']) : 'Tanpa no. HP'; ?>
-                        <option value="<?= (int) $pl['id_pelanggan'] ?>"><?= e($pl['nama']) ?> (<?= e($hpTampil) ?>)</option>
-                    <?php endforeach; ?>
-                </select>
-            </div>
-            <?php endif; ?>
+            <label for="no_hp">Nomor HP / WhatsApp <span class="optional-label">(opsional)</span></label>
+            <input id="no_hp" type="tel" name="no_hp" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="Contoh: 081234567890">
         </fieldset>
-
-        <label for="estimasi_selesai">Estimasi selesai <span class="optional-label">(opsional)</span></label>
-        <input id="estimasi_selesai" type="datetime-local" name="estimasi_selesai">
 
         <fieldset class="service-choice">
             <legend>Pilih layanan (bisa gabungan kiloan &amp; satuan)</legend>
@@ -115,25 +83,6 @@ $layananSatuan = array_values(array_filter($daftarLayanan, static fn($l) => $l['
     </form>
 </main>
 <script>
-const modeRadios = document.querySelectorAll('input[name="customer_mode"]');
-const panelBaru = document.getElementById('panel-pelanggan-baru');
-const panelLama = document.getElementById('panel-pelanggan-lama');
-const namaInput = document.getElementById('nama_customer');
-const selectPelanggan = document.getElementById('id_pelanggan');
-
-function sinkronModePelanggan() {
-    const dipilih = document.querySelector('input[name="customer_mode"]:checked')?.value || 'new';
-    const pakaiLama = dipilih === 'existing' && panelLama !== null;
-    panelBaru.hidden = pakaiLama;
-    namaInput.required = !pakaiLama;
-    if (panelLama) {
-        panelLama.hidden = !pakaiLama;
-        selectPelanggan.required = pakaiLama;
-    }
-}
-modeRadios.forEach(r => r.addEventListener('change', sinkronModePelanggan));
-sinkronModePelanggan();
-
 const checks = document.querySelectorAll('.srv-check');
 const totalPreview = document.getElementById('total-preview');
 const rupiah = angka => new Intl.NumberFormat('id-ID').format(Math.round(angka));
