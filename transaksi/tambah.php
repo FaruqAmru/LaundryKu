@@ -23,7 +23,7 @@ $layananSatuan = array_values(array_filter($daftarLayanan, static fn($l) => $l['
 <body>
 <?php $menuAktif = 'transaksi'; include '../includes/navigation.php'; ?>
 <main class="container">
-    <header class="page-heading"><div><span class="eyebrow">PESANAN BARU</span><h1>Tambah transaksi</h1><p>Pilih pelanggan dan layanan laundry dari master data.</p></div></header>
+    <header class="page-heading"><div><span class="eyebrow">PESANAN BARU</span><h1>Tambah transaksi</h1><p>Pilih customer dan layanan laundry dari master data.</p></div></header>
 
     <?php if (!$daftarLayanan): ?>
         <div class="notice notice-error" role="alert">

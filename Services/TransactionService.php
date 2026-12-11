@@ -49,14 +49,14 @@ final class TransactionService
 
         try {
             $pdo->beginTransaction();
-            $idPelanggan = self::resolveCustomerId($pdo, $input);
+            $idCustomer = self::resolveCustomerId($pdo, $input);
 
             $stmt = $pdo->prepare(
                 "INSERT INTO pesanan
-                 (kode_transaksi, token_tracking, id_pelanggan, id_user, total_harga, status_pengerjaan)
+                 (kode_transaksi, token_tracking, id_customer, id_user, total_harga, status_pengerjaan)
                  VALUES (?, ?, ?, ?, ?, 'Diterima')"
             );
-            $stmt->execute([$kode, $token, $idPelanggan, $userId, $total]);
+            $stmt->execute([$kode, $token, $idCustomer, $userId, $total]);
             $idPesanan = (int) $pdo->lastInsertId();
 
             self::insertDetails($pdo, $idPesanan, $details);
@@ -71,7 +71,7 @@ final class TransactionService
         }
     }
 
-    /** Perbarui pelanggan dan rincian layanan pesanan secara atomik. */
+    /** Perbarui customer dan rincian layanan pesanan secara atomik. */
     public static function updateOrder(PDO $pdo, int $idPesanan, array $input): void
     {
         $services = self::getEditableServices($pdo, $idPesanan);
@@ -85,12 +85,12 @@ final class TransactionService
                 throw new RuntimeException('Pesanan tidak ditemukan.');
             }
 
-            $idPelanggan = self::resolveCustomerId($pdo, $input);
+            $idCustomer = self::resolveCustomerId($pdo, $input);
 
             $update = $pdo->prepare(
-                'UPDATE pesanan SET id_pelanggan = ?, total_harga = ? WHERE id_pesanan = ?'
+                'UPDATE pesanan SET id_customer = ?, total_harga = ? WHERE id_pesanan = ?'
             );
-            $update->execute([$idPelanggan, $total, $idPesanan]);
+            $update->execute([$idCustomer, $total, $idPesanan]);
 
             $pdo->prepare('DELETE FROM detail_pesanan WHERE id_pesanan = ?')->execute([$idPesanan]);
             self::insertDetails($pdo, $idPesanan, $details);
@@ -176,21 +176,21 @@ final class TransactionService
         }
 
         if ($nama === '' || strlen($nama) > 100) {
-            throw new RuntimeException('Nama pelanggan wajib diisi (maksimal 100 karakter).');
+            throw new RuntimeException('Nama customer wajib diisi (maksimal 100 karakter).');
         }
 
         if ($noHp !== null) {
-            $existing = $pdo->prepare('SELECT id_pelanggan FROM pelanggan WHERE no_hp = ? LIMIT 1');
+            $existing = $pdo->prepare('SELECT id_customer FROM customer WHERE no_hp = ? LIMIT 1');
             $existing->execute([$noHp]);
             $existingId = $existing->fetchColumn();
             if ($existingId !== false) {
-                $upd = $pdo->prepare('UPDATE pelanggan SET nama = ? WHERE id_pelanggan = ?');
+                $upd = $pdo->prepare('UPDATE customer SET nama = ? WHERE id_customer = ?');
                 $upd->execute([$nama, (int) $existingId]);
                 return (int) $existingId;
             }
         }
 
-        $ins = $pdo->prepare('INSERT INTO pelanggan (nama, no_hp) VALUES (?, ?)');
+        $ins = $pdo->prepare('INSERT INTO customer (nama, no_hp) VALUES (?, ?)');
         $ins->execute([$nama, $noHp]);
         return (int) $pdo->lastInsertId();
     }

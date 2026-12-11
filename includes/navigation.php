@@ -9,7 +9,7 @@ $menuAktif = $menuAktif ?? '';
     <div class="nav-menu">
         <a class="<?= $menuAktif === 'dashboard' ? 'active' : '' ?>" href="<?= e(BASE_URL) ?>/dashboard.php">Dashboard</a>
         <a class="<?= $menuAktif === 'data' ? 'active' : '' ?>" href="<?= e(BASE_URL) ?>/transaksi/index.php">Data Pesanan</a>
-        <a class="<?= $menuAktif === 'pelanggan' ? 'active' : '' ?>" href="<?= e(BASE_URL) ?>/transaksi/pelanggan.php">Customer</a>
+        <a class="<?= $menuAktif === 'customer' ? 'active' : '' ?>" href="<?= e(BASE_URL) ?>/transaksi/customer.php">Customer</a>
         <a class="<?= $menuAktif === 'laporan' ? 'active' : '' ?>" href="<?= e(BASE_URL) ?>/transaksi/riwayat_tanggal.php">Laporan</a>
         <a class="<?= $menuAktif === 'layanan' ? 'active' : '' ?>" href="<?= e(BASE_URL) ?>/transaksi/layanan.php">Layanan</a>
         <a class="<?= $menuAktif === 'profil' ? 'active' : '' ?>" href="<?= e(BASE_URL) ?>/auth/profil.php">Profil Admin</a>

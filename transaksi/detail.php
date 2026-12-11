@@ -17,7 +17,7 @@ if (!$id) {
 $stmt = $pdo->prepare(
     "SELECT p.*, pl.nama AS nama_customer, pl.no_hp, u.nama AS nama_admin
      FROM pesanan p
-     JOIN pelanggan pl ON pl.id_pelanggan = p.id_pelanggan
+     JOIN customer pl ON pl.id_customer = p.id_customer
      JOIN users u ON u.id_user = p.id_user
      WHERE p.id_pesanan = ?"
 );
@@ -43,7 +43,7 @@ $stmtDetail = $pdo->prepare(
 $stmtDetail->execute([$id]);
 $rincian = $stmtDetail->fetchAll();
 
-$waPelanggan = $data['no_hp']
+$waCustomer = $data['no_hp']
     ? tautan_whatsapp(
         $data['no_hp'],
         'Halo ' . $data['nama_customer'] . ', kami dari LaundryKu ingin menghubungi Anda terkait pesanan ' . $data['kode_transaksi'] . '.'
@@ -82,7 +82,7 @@ $posisi = array_search($data['status_pengerjaan'], $status_list, true);
     <div class="detail-value">
         <div><span>Kode transaksi</span><strong><?= e($data['kode_transaksi']) ?></strong></div>
         <div><span>Customer</span><strong><?= e($data['nama_customer']) ?></strong></div>
-        <div><span>Nomor HP</span><strong><?= !empty($data['no_hp']) ? e(format_nomor_wa_lokal($data['no_hp'])) : '—' ?><?php if ($waPelanggan): ?><br><a class="whatsapp-link" href="<?= e($waPelanggan) ?>" target="_blank" rel="noopener noreferrer">Hubungi di WhatsApp ↗</a><?php endif; ?><br><a class="text-link" href="edit_pelanggan.php?id=<?= (int) $data['id_pesanan'] ?>">Edit customer &amp; layanan</a></strong></div>
+        <div><span>Nomor HP</span><strong><?= !empty($data['no_hp']) ? e(format_nomor_wa_lokal($data['no_hp'])) : '—' ?><?php if ($waCustomer): ?><br><a class="whatsapp-link" href="<?= e($waCustomer) ?>" target="_blank" rel="noopener noreferrer">Hubungi di WhatsApp ↗</a><?php endif; ?><br><a class="text-link" href="edit_customer.php?id=<?= (int) $data['id_pesanan'] ?>">Edit customer &amp; layanan</a></strong></div>
         <div><span>Rincian layanan</span><strong><?php foreach ($rincian as $item): ?>Laundry <?= e($item['jenis_layanan']) ?><?= $item['jenis_layanan'] === 'Satuan' ? ' — ' . e($item['nama_layanan']) : '' ?>: <?= rtrim(rtrim(number_format((float) $item['jumlah'], 2, ',', '.'), '0'), ',') ?> <?= e($item['satuan']) ?> × Rp<?= number_format((float) $item['harga_satuan'], 0, ',', '.') ?> (Rp<?= number_format((float) $item['subtotal'], 0, ',', '.') ?>)<br><?php endforeach; ?></strong></div>
         <div><span>Total transaksi</span><strong>Rp<?= number_format((float) $data['total_harga'], 0, ',', '.') ?></strong></div>
         <div><span>Status saat ini</span><strong class="order-status"><?= e($data['status_pengerjaan']) ?></strong></div>

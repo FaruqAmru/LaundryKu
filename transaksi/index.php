@@ -34,7 +34,7 @@ $kondisi = $where ? 'WHERE ' . implode(' AND ', $where) : '';
 $jumlahStmt = $pdo->prepare(
     "SELECT COUNT(*)
      FROM pesanan p
-     JOIN pelanggan pl ON pl.id_pelanggan = p.id_pelanggan
+     JOIN customer pl ON pl.id_customer = p.id_customer
      $kondisi"
 );
 $jumlahStmt->execute($parameter);
@@ -45,7 +45,7 @@ $stmt = $pdo->prepare(
             COALESCE(GROUP_CONCAT(DISTINCT CONCAT('Laundry ', l.jenis_layanan) ORDER BY l.jenis_layanan SEPARATOR ' + '), '-') AS layanan,
             p.total_harga, p.status_pengerjaan, p.tanggal_masuk
      FROM pesanan p
-     JOIN pelanggan pl ON pl.id_pelanggan = p.id_pelanggan
+     JOIN customer pl ON pl.id_customer = p.id_customer
      LEFT JOIN detail_pesanan dp ON dp.id_pesanan = p.id_pesanan
      LEFT JOIN layanan l ON l.id_layanan = dp.id_layanan
      $kondisi
@@ -69,14 +69,14 @@ $pesanan = $stmt->fetchAll();
     <?php if ($notifikasiCustomer): ?><div class="notice notice-success" role="status"><span class="notice-icon">✓</span><div><strong>Pesanan diperbarui</strong><p><?= e($notifikasiCustomer) ?></p></div></div><?php endif; ?>
     <?php if ($notifikasiHapus): ?><div class="notice notice-<?= e($notifikasiHapus['type']) ?>" role="status"><span class="notice-icon"><?= $notifikasiHapus['type'] === 'success' ? '✓' : '!' ?></span><div><strong><?= $notifikasiHapus['type'] === 'success' ? 'Pesanan dihapus' : 'Pesanan belum dihapus' ?></strong><p><?= e($notifikasiHapus['message']) ?></p></div></div><?php endif; ?>
     <header class="page-heading">
-        <div><span class="eyebrow">PENGELOLAAN</span><h1>Data pesanan</h1><p>Cari pesanan pelanggan dan buka detail untuk memperbarui status.</p></div>
+        <div><span class="eyebrow">PENGELOLAAN</span><h1>Data pesanan</h1><p>Cari pesanan customer dan buka detail untuk memperbarui status.</p></div>
     </header>
 
     <form class="filter-form" id="order-search-form" method="GET" action="index.php">
         <div class="filter-search">
-            <label for="q">Cari kode atau nama pelanggan</label>
+            <label for="q">Cari kode atau nama customer</label>
             <input id="q" type="search" name="q" value="<?= e($cari) ?>" placeholder="Contoh: LDY2026 atau Julia" aria-describedby="search-hint">
-            <small id="search-hint" class="form-hint">Isi kode transaksi atau nama pelanggan yang ingin dicari.</small>
+            <small id="search-hint" class="form-hint">Isi kode transaksi atau nama customer yang ingin dicari.</small>
         </div>
         <div class="filter-status">
             <label for="status">Filter status</label>
@@ -99,7 +99,7 @@ $pesanan = $stmt->fetchAll();
             <?php foreach ($pesanan as $row): ?>
                 <tr>
                     <td data-label="Kode"><strong><?= e($row['kode_transaksi']) ?></strong></td>
-                    <td data-label="Pelanggan"><?= e($row['nama_customer']) ?></td>
+                    <td data-label="Customer"><?= e($row['nama_customer']) ?></td>
                     <td data-label="Kontak">
                         <?php $wa = $row['no_hp'] ? tautan_whatsapp($row['no_hp'], 'Halo ' . $row['nama_customer'] . ', kami dari LaundryKu ingin menghubungi Anda terkait pesanan ' . $row['kode_transaksi'] . '.') : ''; ?>
                         <?php if ($wa): ?><a class="whatsapp-link" href="<?= e($wa) ?>" target="_blank" rel="noopener noreferrer">WhatsApp ↗</a><?php else: ?><span class="muted-cell">Nomor belum ada</span><?php endif; ?>
@@ -108,7 +108,7 @@ $pesanan = $stmt->fetchAll();
                     <td data-label="Total">Rp<?= number_format((float) $row['total_harga'], 0, ',', '.') ?></td>
                     <td data-label="Status"><span class="order-status"><?= e($row['status_pengerjaan']) ?></span></td>
                     <td data-label="Tanggal Masuk"><?= e($row['tanggal_masuk']) ?></td>
-                    <td data-label="Aksi" class="row-actions"><a class="action-box" href="edit_pelanggan.php?id=<?= (int) $row['id_pesanan'] ?>">Edit pesanan</a><a class="action-box" href="detail.php?id=<?= (int) $row['id_pesanan'] ?>">Detail →</a><form class="delete-order-form" action="hapus.php" method="POST" data-confirm="Hapus pesanan <?= e($row['kode_transaksi']) ?> atas nama <?= e($row['nama_customer']) ?>? Tindakan ini tidak dapat dibatalkan."><?php csrf_input(); ?><input type="hidden" name="id" value="<?= (int) $row['id_pesanan'] ?>"><button type="submit" class="delete-order-button action-delete">Hapus pesanan</button></form></td>
+                    <td data-label="Aksi" class="row-actions"><a class="action-box" href="edit_customer.php?id=<?= (int) $row['id_pesanan'] ?>">Edit pesanan</a><a class="action-box" href="detail.php?id=<?= (int) $row['id_pesanan'] ?>">Detail →</a><form class="delete-order-form" action="hapus.php" method="POST" data-confirm="Hapus pesanan <?= e($row['kode_transaksi']) ?> atas nama <?= e($row['nama_customer']) ?>? Tindakan ini tidak dapat dibatalkan."><?php csrf_input(); ?><input type="hidden" name="id" value="<?= (int) $row['id_pesanan'] ?>"><button type="submit" class="delete-order-button action-delete">Hapus pesanan</button></form></td>
                 </tr>
             <?php endforeach; ?>
             <?php if (!$pesanan): ?><tr><td colspan="8" class="empty-state">Tidak ada pesanan yang cocok dengan pencarian ini.</td></tr><?php endif; ?>
@@ -126,7 +126,7 @@ const statusInput = document.getElementById('status');
 searchForm.addEventListener('submit', (event) => {
     if (!searchInput.value.trim() && !statusInput.value) {
         event.preventDefault();
-        searchInput.setCustomValidity('Isi kode transaksi atau nama pelanggan yang ingin dicari.');
+        searchInput.setCustomValidity('Isi kode transaksi atau nama customer yang ingin dicari.');
         searchInput.reportValidity();
     } else {
         searchInput.setCustomValidity('');

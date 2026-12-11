@@ -426,7 +426,7 @@ hr { height: 1px; margin: 22px 0; border: 0; background: var(--line); }
     @page { size: 80mm auto; margin: 3mm; }
 }
 
-/* Tambahan komponen CRUD Pelanggan, Layanan, dan form 3NF */
+/* Tambahan komponen CRUD Customer, Layanan, dan form 3NF */
 .crud-card { margin: 0 0 24px; padding: 20px; border: 1px solid var(--line); border-radius: 15px; background: #f8faff; }
 .crud-card h2 { margin-bottom: 12px; }
 .crud-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }

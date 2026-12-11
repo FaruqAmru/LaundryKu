@@ -23,7 +23,7 @@ try {
 // Tolak tabel lama yang namanya sama sebelum CREATE IF NOT EXISTS menyamarkan konflik skema.
 $primaryKeys = [
     'users' => 'id_user',
-    'pelanggan' => 'id_pelanggan',
+    'customer' => 'id_customer',
     'layanan' => 'id_layanan',
     'pesanan' => 'id_pesanan',
     'detail_pesanan' => 'id_detail',
@@ -73,12 +73,12 @@ $pdo->exec("CREATE TABLE IF NOT EXISTS users (
     no_whatsapp VARCHAR(20) NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
 
-$pdo->exec("CREATE TABLE IF NOT EXISTS pelanggan (
-    id_pelanggan INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+$pdo->exec("CREATE TABLE IF NOT EXISTS customer (
+    id_customer INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     nama VARCHAR(100) NOT NULL,
     no_hp VARCHAR(20) NULL,
     diperbarui_pada DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    INDEX idx_pelanggan_nama_hp (nama, no_hp)
+    INDEX idx_customer_nama_hp (nama, no_hp)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
 
 $pdo->exec("CREATE TABLE IF NOT EXISTS layanan (
@@ -94,12 +94,12 @@ $pdo->exec("CREATE TABLE IF NOT EXISTS pesanan (
     id_pesanan INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     kode_transaksi VARCHAR(40) NOT NULL UNIQUE,
     token_tracking CHAR(64) NOT NULL UNIQUE,
-    id_pelanggan INT UNSIGNED NOT NULL,
+    id_customer INT UNSIGNED NOT NULL,
     id_user INT UNSIGNED NOT NULL,
     tanggal_masuk DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     total_harga DECIMAL(12,2) NOT NULL,
     status_pengerjaan ENUM('Diterima','Menunggu','Di Proses','Selesai','Diambil') NOT NULL DEFAULT 'Diterima',
-    CONSTRAINT fk_pesanan_pelanggan FOREIGN KEY (id_pelanggan) REFERENCES pelanggan(id_pelanggan) ON DELETE RESTRICT,
+    CONSTRAINT fk_pesanan_customer FOREIGN KEY (id_customer) REFERENCES customer(id_customer) ON DELETE RESTRICT,
     CONSTRAINT fk_pesanan_user FOREIGN KEY (id_user) REFERENCES users(id_user) ON DELETE RESTRICT,
     INDEX idx_pesanan_status (status_pengerjaan, tanggal_masuk)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");

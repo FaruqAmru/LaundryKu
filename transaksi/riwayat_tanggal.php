@@ -26,7 +26,7 @@ $stmt = $pdo->prepare(
             COALESCE(GROUP_CONCAT(DISTINCT CONCAT('Laundry ', l.jenis_layanan) ORDER BY l.jenis_layanan SEPARATOR ' + '), '-') AS layanan,
             p.total_harga, p.status_pengerjaan, p.tanggal_masuk
      FROM pesanan p
-     JOIN pelanggan pl ON pl.id_pelanggan = p.id_pelanggan
+     JOIN customer pl ON pl.id_customer = p.id_customer
      LEFT JOIN detail_pesanan dp ON dp.id_pesanan = p.id_pesanan
      LEFT JOIN layanan l ON l.id_layanan = dp.id_layanan
      WHERE p.tanggal_masuk >= ? AND p.tanggal_masuk < DATE_ADD(?, INTERVAL 1 DAY)
@@ -77,7 +77,7 @@ $totalNilai = array_sum(array_map(static fn($row) => (float) $row['total_harga']
             <?php foreach ($pesanan as $row): ?>
                 <tr>
                     <td data-label="Kode"><strong><?= e($row['kode_transaksi']) ?></strong></td>
-                    <td data-label="Pelanggan"><?= e($row['nama_customer']) ?></td>
+                    <td data-label="Customer"><?= e($row['nama_customer']) ?></td>
                     <td data-label="Layanan"><?= e($row['layanan']) ?></td>
                     <td data-label="Total">Rp<?= number_format((float) $row['total_harga'], 0, ',', '.') ?></td>
                     <td data-label="Status"><span class="order-status"><?= e($row['status_pengerjaan']) ?></span></td>
