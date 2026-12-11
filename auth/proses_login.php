@@ -3,14 +3,15 @@ require '../config/koneksi.php';
 require '../config/auth.php';
 require __DIR__ . '/../Services/AuthService.php';
 
+
 use LaundryKu\Backend\Services\AuthService;
+
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     header('Location: login.php');
     exit;
 }
 cek_csrf();
-
 $username = trim($_POST['username'] ?? '');
 $password = $_POST['password'] ?? '';
 $user = AuthService::authenticate($pdo, $username, $password);
