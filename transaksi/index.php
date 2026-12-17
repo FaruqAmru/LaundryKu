@@ -61,7 +61,7 @@ $pesanan = $stmt->fetchAll();
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Data Pesanan - LaundryKu</title>
-    <link rel="stylesheet" href="../assets/style.css?v=20261209-tester-responsive">
+    <link rel="stylesheet" href="../assets/style.css?v=20261217-order-filter-actions">
 </head>
 <body>
 <?php $menuAktif = 'data'; include '../includes/navigation.php'; ?>
@@ -88,7 +88,7 @@ $pesanan = $stmt->fetchAll();
             </select>
         </div>
         <button type="submit">Terapkan</button>
-        <?php if ($cari !== '' || $status !== ''): ?><a class="clear-filter" href="index.php">Hapus filter</a><?php endif; ?>
+        <?php if ($cari !== '' || $status !== ''): ?><a class="back-link clear-filter" href="index.php">Hapus filter</a><?php endif; ?>
     </form>
 
     <div class="section-heading results-heading"><div><span class="eyebrow">HASIL</span><h2><?= $jumlahHasil ?> pesanan</h2></div></div>
