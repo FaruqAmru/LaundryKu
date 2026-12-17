@@ -131,7 +131,7 @@ $formAktif = $_SERVER['REQUEST_METHOD'] === 'POST'
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Data Layanan - LaundryKu</title>
-    <link rel="stylesheet" href="../assets/style.css?v=20261209-tester-responsive">
+    <link rel="stylesheet" href="../assets/style.css?v=20261217-service-action-delete">
 </head>
 <body>
 <?php $menuAktif = 'layanan'; include '../includes/navigation.php'; ?>
@@ -229,14 +229,14 @@ $formAktif = $_SERVER['REQUEST_METHOD'] === 'POST'
                         </span>
                     </td>
                     <td><?= (int) $item['jumlah_pemakaian'] ?> item</td>
-                    <td class="row-actions">
-                        <a class="text-link" href="layanan.php?edit=<?= (int) $item['id_layanan'] ?>">Edit</a>
+                    <td class="row-actions service-actions">
+                        <a class="service-edit-button" href="layanan.php?edit=<?= (int) $item['id_layanan'] ?>">Edit</a>
                         <form class="inline-form" method="POST" action="layanan.php">
                             <?php csrf_input(); ?>
                             <input type="hidden" name="aksi" value="toggle">
                             <input type="hidden" name="id_layanan" value="<?= (int) $item['id_layanan'] ?>">
                             <input type="hidden" name="status_aktif" value="<?= (int) $item['status_aktif'] === 1 ? '0' : '1' ?>">
-                            <button type="submit" class="secondary-action-button">
+                            <button type="submit" class="secondary-action-button<?= (int) $item['status_aktif'] === 1 ? ' service-deactivate-button' : '' ?>">
                                 <?= (int) $item['status_aktif'] === 1 ? 'Nonaktifkan' : 'Aktifkan' ?>
                             </button>
                         </form>
