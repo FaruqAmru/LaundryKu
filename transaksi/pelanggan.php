@@ -122,8 +122,17 @@ $modeEdit = $dataEdit !== null || (($_POST['aksi'] ?? '') === 'update');
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<<<<<<< HEAD
     <title>Customer - LaundryKu</title>
+=======
+<<<<<<< Updated upstream
+    <title>Data Pelanggan - LaundryKu</title>
+>>>>>>> a2872ea (Terapkan perubahan pada branch nav)
     <link rel="stylesheet" href="../assets/style.css?v=20261209-tester-responsive">
+=======
+    <title>Customer - LaundryKu</title>
+    <link rel="stylesheet" href="../assets/style.css?v=20261217-customer-actions">
+>>>>>>> Stashed changes
 </head>
 <body>
 <?php $menuAktif = 'customer'; include '../includes/navigation.php'; ?>
