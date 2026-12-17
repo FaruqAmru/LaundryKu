@@ -17,7 +17,7 @@ $jumlahAdmin = (int) $pdo->query('SELECT COUNT(*) FROM users')->fetchColumn();
 $pesan = '';
 $tipePesan = 'error';
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && $jumlahAdmin < 4) {
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && $jumlahAdmin < 2) {
     cek_csrf();
     $nama = trim($_POST['nama'] ?? '');
     $username = trim($_POST['username'] ?? '');
@@ -36,9 +36,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $jumlahAdmin < 4) {
             } else {
                 $pdo->beginTransaction();
                 $jumlahAdmin = (int) $pdo->query('SELECT COUNT(*) FROM users')->fetchColumn();
-                if ($jumlahAdmin >= 4) {
+                if ($jumlahAdmin >= 2) {
                     $pdo->rollBack();
-                    $pesan = 'Jumlah admin sudah mencapai batas maksimal, yaitu 4 akun.';
+                    $pesan = 'Jumlah admin sudah mencapai batas maksimal, yaitu 2 akun.';
                 } else {
                     $stmt = $pdo->prepare('INSERT INTO users (nama, username, password, role, no_whatsapp) VALUES (?, ?, ?, \'admin\', ?)');
                     $stmt->execute([$nama, $username, password_hash($password, PASSWORD_DEFAULT), $nomorWhatsapp]);
@@ -74,9 +74,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $jumlahAdmin < 4) {
 <body>
 <main class="container login-box">
     <h1>Daftar Akun</h1>
-    <p>Daftarkan akun admin untuk mulai menggunakan LaundryKu. Maksimal 4 akun admin.</p>
+    <p>Daftarkan akun admin untuk mulai menggunakan LaundryKu. Maksimal 2 akun admin.</p>
     <?php if ($pesan !== ''): ?><p class="<?= e($tipePesan) ?>"><?= e($pesan) ?></p><?php endif; ?>
-    <?php if ($jumlahAdmin < 4): ?>
+    <?php if ($jumlahAdmin < 2): ?>
     <form method="POST" action="<?= e(BASE_URL) ?>/auth/daftar.php">
         <?php csrf_input(); ?>
         <label for="nama">Nama admin</label>
@@ -91,7 +91,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $jumlahAdmin < 4) {
         <button type="submit">Buat Akun Admin</button>
     </form>
     <?php else: ?>
-    <p>Batas 4 akun admin sudah tercapai.</p>
+    <p>Batas 2 akun admin sudah tercapai.</p>
     <?php endif; ?>
     <p>Sudah punya akun? <a href="<?= e(BASE_URL) ?>/auth/login.php">Login</a>.</p>
 </main>

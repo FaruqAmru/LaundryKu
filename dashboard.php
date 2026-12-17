@@ -91,6 +91,7 @@ $nilaiMaksimum = max(array_column($grafikMingguan, 'nilai')) ?: 1;
             <article class="revenue-card revenue-month"><span>Bulan ini</span><strong>Rp<?= number_format((float) $ringkasan['bulan_ini'], 0, ',', '.') ?></strong><small>Akumulasi bulan berjalan</small></article>
             <article class="revenue-card revenue-year"><span>Tahun ini</span><strong>Rp<?= number_format((float) $ringkasan['tahun_ini'], 0, ',', '.') ?></strong><small>Akumulasi tahun berjalan</small></article>
         </div>
+        <p class="metric-note">Angka ini menjumlahkan total harga pesanan. Pembayaran dicatat secara manual di luar sistem.</p>
 
         <div class="stats">
             <div class="stat"><h3><?= (int) $ringkasan['total_pesanan'] ?></h3><p>Total pesanan</p></div>

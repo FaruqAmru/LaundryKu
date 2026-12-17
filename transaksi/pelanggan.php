@@ -132,13 +132,8 @@ $modeEdit = $dataEdit !== null || (($_POST['aksi'] ?? '') === 'update');
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<<<<<<< Updated upstream
     <title>Data Pelanggan - LaundryKu</title>
     <link rel="stylesheet" href="../assets/style.css?v=20261209-tester-responsive">
-=======
-    <title>Customer - LaundryKu</title>
-    <link rel="stylesheet" href="../assets/style.css?v=20261217-customer-actions">
->>>>>>> Stashed changes
 </head>
 <body>
 <?php $menuAktif = 'pelanggan'; include '../includes/navigation.php'; ?>
