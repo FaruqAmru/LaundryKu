@@ -52,7 +52,6 @@ $totalNilai = array_sum(array_map(static fn($row) => (float) $row['total_harga']
 <main class="container">
     <header class="page-heading">
         <div><span class="eyebrow">REKAP TRANSAKSI</span><h1>Riwayat pesanan</h1><p>Daftar transaksi pada rentang tanggal yang dipilih.</p></div>
-        <a class="back-link" href="../dashboard.php">← Kembali ke Dashboard</a>
     </header>
 
     <?php if ($pesanTanggal !== ''): ?><div class="notice notice-error" role="alert"><span class="notice-icon">!</span><div><p><?= e($pesanTanggal) ?></p></div></div><?php endif; ?>

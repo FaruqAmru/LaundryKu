@@ -104,7 +104,7 @@ $qrImage = (new \chillerlan\QRCode\QRCode())->render($trackingUrl);
 
     <div class="thermal-actions">
         <button onclick="window.print()">Cetak Struk</button>
-        <a href="../dashboard.php">Kembali ke Dashboard</a>
+        <a class="back-link" href="../dashboard.php">← Kembali ke Dashboard</a>
     </div>
 </main>
 </body>

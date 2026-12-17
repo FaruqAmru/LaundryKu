@@ -10,7 +10,7 @@ use Throwable;
 final class TransactionService
 {
     public const STATUS = [
-        'Diterima', 'Menunggu', 'Di Proses', 'Selesai', 'Diambil',
+        'Diterima', 'Menunggu', 'Diproses', 'Selesai', 'Diambil',
     ];
 
     /** Ambil semua layanan aktif dari tabel layanan. */

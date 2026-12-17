@@ -86,8 +86,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $jumlahAdmin < 4) {
         <label for="password">Password (minimal 8 karakter)</label>
         <input id="password" type="password" name="password" minlength="8" required>
         <label for="no_whatsapp">Nomor WhatsApp</label>
-        <input id="no_whatsapp" type="tel" name="no_whatsapp" inputmode="tel" placeholder="081234567890" required>
-        <p class="form-hint">Nomor ini akan dicetak bersama nama admin pada struk.</p>
+        <input id="no_whatsapp" type="tel" name="no_whatsapp" inputmode="tel" placeholder="081234567890" required><br><br>
         <button type="submit">Buat Akun Admin</button>
     </form>
     <?php else: ?>

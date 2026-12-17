@@ -123,11 +123,7 @@ $modeEdit = $dataEdit !== null || (($_POST['aksi'] ?? '') === 'update');
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Customer - LaundryKu</title>
-<<<<<<< HEAD
-    <link rel="stylesheet" href="../assets/style.css?v=20261209-tester-responsive">
-=======
     <link rel="stylesheet" href="../assets/style.css?v=20261217-customer-actions">
->>>>>>> a2872ea (Terapkan perubahan pada branch nav)
 </head>
 <body>
 <?php $menuAktif = 'customer'; include '../includes/navigation.php'; ?>

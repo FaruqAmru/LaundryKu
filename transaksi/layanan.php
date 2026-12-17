@@ -131,7 +131,7 @@ $formAktif = $_SERVER['REQUEST_METHOD'] === 'POST'
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Data Layanan - LaundryKu</title>
-    <link rel="stylesheet" href="../assets/style.css?v=20261217-service-action-delete">
+    <link rel="stylesheet" href="../assets/style.css?v=20261217-service-action-header-position">
 </head>
 <body>
 <?php $menuAktif = 'layanan'; include '../includes/navigation.php'; ?>
@@ -204,7 +204,7 @@ $formAktif = $_SERVER['REQUEST_METHOD'] === 'POST'
     </section>
 
     <div class="table-wrap">
-        <table>
+        <table class="service-table">
             <thead>
                 <tr>
                     <th>Nama layanan</th>
@@ -213,7 +213,7 @@ $formAktif = $_SERVER['REQUEST_METHOD'] === 'POST'
                     <th>Satuan</th>
                     <th>Status</th>
                     <th>Dipakai</th>
-                    <th>Aksi</th>
+                    <th><span class="service-actions-heading">Aksi</span></th>
                 </tr>
             </thead>
             <tbody>
