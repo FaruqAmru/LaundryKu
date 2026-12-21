@@ -131,7 +131,7 @@ $modeEdit = $dataEdit !== null || (($_POST['aksi'] ?? '') === 'update');
     <link rel="stylesheet" href="../assets/style.css?v=20261209-tester-responsive">
 =======
     <title>Customer - LaundryKu</title>
-    <link rel="stylesheet" href="../assets/style.css?v=20261217-customer-actions">
+    <link rel="stylesheet" href="../assets/style.css?v=20261221-customer-search-clear-button">
 >>>>>>> Stashed changes
 </head>
 <body>

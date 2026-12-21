@@ -121,7 +121,7 @@ $nilaiMaksimum = max(array_column($grafikMingguan, 'nilai')) ?: 1;
                             <td><?= e($row['nama_customer']) ?></td>
                             <td><?= e($row['layanan']) ?></td>
                             <td>Rp<?= number_format((float) $row['total_harga'], 0, ',', '.') ?></td>
-                            <td><span class="order-status"><?= e($row['status_pengerjaan']) ?></span></td>
+                            <td><span class="order-status"><?= e(label_status_pengerjaan($row['status_pengerjaan'])) ?></span></td>
                             <td>
                                 <a href="transaksi/detail.php?id=<?= (int) $row['id_pesanan'] ?>">
                                     Buka

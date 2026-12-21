@@ -93,7 +93,7 @@ $posisi = array_search(
             <p><strong>Laundry <?= e($item['jenis_layanan']) ?><?= $item['jenis_layanan'] === 'Satuan' ? ' — ' . e($item['nama_layanan']) : '' ?></strong>: <?= rtrim(rtrim(number_format((float) $item['jumlah'], 2, ',', '.'), '0'), ',') ?> <?= e($item['satuan']) ?> × Rp<?= number_format((float) $item['harga_satuan'], 0, ',', '.') ?> = Rp<?= number_format((float) $item['subtotal'], 0, ',', '.') ?></p>
         <?php endforeach; ?>
         <p>Total: Rp<?= number_format((float) $data['total_harga'], 0, ',', '.') ?></p>
-        <p>Status saat ini: <strong><?= e($data['status_pengerjaan']) ?></strong></p>
+        <p>Status saat ini: <strong><?= e(label_status_pengerjaan($data['status_pengerjaan'])) ?></strong></p>
 
     </div>
 
@@ -119,7 +119,7 @@ $posisi = array_search(
                 </div>
 
                 <div>
-                    <strong><?= e($step) ?></strong>
+                    <strong><?= e(label_status_pengerjaan($step)) ?></strong>
 
                     <?php if ($index === $posisi): ?>
                         <span class="current">Status Saat Ini</span>

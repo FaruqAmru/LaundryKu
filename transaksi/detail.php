@@ -85,7 +85,7 @@ $posisi = array_search($data['status_pengerjaan'], $status_list, true);
         <div><span>Nomor HP</span><strong><?= !empty($data['no_hp']) ? e(format_nomor_wa_lokal($data['no_hp'])) : '—' ?><?php if ($waCustomer): ?><br><a class="whatsapp-link" href="<?= e($waCustomer) ?>" target="_blank" rel="noopener noreferrer">Hubungi di WhatsApp ↗</a><?php endif; ?><br><a class="text-link" href="edit_customer.php?id=<?= (int) $data['id_pesanan'] ?>">Edit customer &amp; layanan</a></strong></div>
         <div><span>Rincian layanan</span><strong><?php foreach ($rincian as $item): ?>Laundry <?= e($item['jenis_layanan']) ?><?= $item['jenis_layanan'] === 'Satuan' ? ' — ' . e($item['nama_layanan']) : '' ?>: <?= rtrim(rtrim(number_format((float) $item['jumlah'], 2, ',', '.'), '0'), ',') ?> <?= e($item['satuan']) ?> × Rp<?= number_format((float) $item['harga_satuan'], 0, ',', '.') ?> (Rp<?= number_format((float) $item['subtotal'], 0, ',', '.') ?>)<br><?php endforeach; ?></strong></div>
         <div><span>Total transaksi</span><strong>Rp<?= number_format((float) $data['total_harga'], 0, ',', '.') ?></strong></div>
-        <div><span>Status saat ini</span><strong class="order-status"><?= e($data['status_pengerjaan']) ?></strong></div>
+        <div><span>Status saat ini</span><strong class="order-status"><?= e(label_status_pengerjaan($data['status_pengerjaan'])) ?></strong></div>
         <div><span>Tanggal masuk</span><strong><?= e($data['tanggal_masuk']) ?></strong></div>
         <div><span>Dicatat oleh</span><strong><?= e($data['nama_admin']) ?></strong></div>
     </div>
@@ -106,7 +106,7 @@ $posisi = array_search($data['status_pengerjaan'], $status_list, true);
             <label for="status-pesanan">Pilih status berikutnya</label>
             <select name="status" id="status-pesanan" data-current="<?= e($data['status_pengerjaan']) ?>" required>
                 <?php foreach ($status_list as $s): ?>
-                    <option value="<?= e($s) ?>" <?= $data['status_pengerjaan'] === $s ? 'selected' : '' ?>><?= e($s) ?></option>
+                    <option value="<?= e($s) ?>" <?= $data['status_pengerjaan'] === $s ? 'selected' : '' ?>><?= e(label_status_pengerjaan($s)) ?></option>
                 <?php endforeach; ?>
             </select>
 
@@ -124,7 +124,7 @@ $posisi = array_search($data['status_pengerjaan'], $status_list, true);
                     <?= $posisi !== false && $index <= $posisi ? '✓' : ($index + 1) ?>
                 </div>
                 <div>
-                    <strong><?= e($step) ?></strong>
+                    <strong><?= e(label_status_pengerjaan($step)) ?></strong>
                     <?php if ($index === $posisi): ?>
                         <span class="current">Status Saat Ini</span>
                     <?php endif; ?>
