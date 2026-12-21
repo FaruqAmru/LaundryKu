@@ -1,0 +1,144 @@
+NASKAH PRESENTASI PROYEK LAUNDRYKU
+Dari pembukaan sampai penutup
+
+PETUNJUK
+
+Ganti bagian [nama], [kelas], atau [program studi] dengan informasi diri sendiri. Bagian dalam tanda kurung siku adalah arahan, tidak perlu dibacakan.
+
+1. PEMBUKAAN
+
+“Selamat pagi/siang, Bapak/Ibu dosen dan teman-teman. Perkenalkan, saya [nama] dari [kelas/program studi]. Pada kesempatan ini saya akan mempresentasikan proyek LaundryKu, yaitu aplikasi untuk membantu pengelolaan layanan dan pesanan laundry.”
+
+2. LATAR BELAKANG DAN TUJUAN
+
+“Dalam usaha laundry, informasi layanan, data customer, pesanan, harga, dan status pengerjaan perlu dicatat dengan rapi. LaundryKu dibuat untuk membantu admin mengelola informasi tersebut melalui satu aplikasi. Tujuannya adalah memudahkan pencatatan pesanan, melihat progres pengerjaan, dan memberikan informasi pesanan kepada customer.”
+
+3. GAMBARAN UMUM APLIKASI
+
+“LaundryKu adalah aplikasi web. Admin menggunakan aplikasi untuk mengelola layanan dan pesanan. Data aplikasi disimpan di database MySQL. Customer dapat membuka halaman tracking melalui tautan atau QR Code pada struk untuk melihat status pesanan.”
+
+“Aplikasi dibuat menggunakan PHP untuk menangani proses di server, MySQL untuk menyimpan data, serta HTML dan CSS untuk halaman dan tampilannya. Pustaka QR Code dari Composer digunakan untuk membuat QR Code pada struk.”
+
+4. FITUR UTAMA
+
+“Fitur utama LaundryKu meliputi login admin, dashboard, pengelolaan customer, pengelolaan layanan dan harga, pencatatan pesanan, perubahan status pengerjaan, laporan, pencetakan struk, dan tracking pesanan.”
+
+“Dashboard memberikan ringkasan informasi pesanan dan pemasukan. Pada bagian layanan, admin dapat menambah atau mengubah layanan serta mengaktifkan atau menonaktifkannya. Laporan membantu admin melihat transaksi berdasarkan rentang tanggal.”
+
+5. ALUR PEMBUATAN PESANAN
+
+“Pertama, admin masuk ke aplikasi. Admin kemudian mengisi data customer atau memilih customer yang sudah tersedia. Setelah itu admin memilih layanan dan jumlahnya. Sistem menghitung total harga, lalu menyimpan informasi pesanan dan rincian layanannya ke database.”
+
+“Setelah tersimpan, pesanan dapat dilihat dari halaman daftar pesanan. Admin bisa membuka detail dan memperbarui statusnya. Struk dapat dicetak, dan QR Code pada struk mengarahkan customer ke halaman tracking.”
+
+Contoh file yang terlibat:
+- transaksi/tambah.php menampilkan formulir untuk membuat pesanan.
+- transaksi/simpan.php menerima data formulir dan memproses penyimpanan.
+- Services/TransactionService.php menjalankan validasi dan aturan bisnis pesanan.
+- transaksi/index.php menampilkan daftar pesanan.
+- transaksi/detail.php menampilkan detail dan perubahan status pesanan.
+- transaksi/cetak_struk.php menampilkan struk dan QR Code.
+- tracking.php menampilkan status pesanan untuk customer.
+
+6. DATABASE
+
+“Database LaundryKu memiliki lima tabel utama yang saling berhubungan.”
+
+- users menyimpan akun admin.
+- customer menyimpan nama dan nomor telepon customer.
+- layanan menyimpan nama layanan, jenis, harga, satuan, dan status aktif.
+- pesanan menyimpan informasi utama transaksi, seperti kode transaksi, customer, admin, tanggal, total harga, dan status.
+- detail_pesanan menyimpan layanan, jumlah, harga satuan, dan subtotal untuk setiap pesanan.
+
+“Tabel pesanan dan detail_pesanan dipisahkan supaya satu pesanan dapat memiliki beberapa jenis layanan. Contohnya, satu customer bisa memesan laundry kiloan sekaligus mencuci beberapa pakaian satuan.”
+
+7. PENJELASAN FILE-FILE PENTING
+
+File utama:
+- index.php mengarahkan pengguna ke halaman yang sesuai, seperti dashboard atau login.
+- dashboard.php menampilkan ringkasan pesanan dan pemasukan.
+- setup_user.php mengarahkan pengguna ke proses pendaftaran admin.
+- database.sql berisi struktur tabel dan data awal layanan untuk pemasangan database baru.
+- README.md berisi dokumentasi singkat tentang struktur dan cara kerja proyek.
+- composer.json dan composer.lock mencatat pustaka PHP yang digunakan dan versinya.
+
+Folder auth:
+- auth/login.php menampilkan formulir login.
+- auth/proses_login.php memeriksa data login dan memulai sesi jika benar.
+- auth/daftar.php menangani pendaftaran akun admin.
+- auth/logout.php mengakhiri sesi admin.
+- auth/profil.php menampilkan dan mengubah informasi profil admin.
+
+Folder config:
+- config/koneksi.php membuat koneksi aplikasi ke database MySQL.
+- config/auth.php berisi fungsi bersama untuk sesi login, pemeriksaan akses, CSRF, dan bantuan keamanan tampilan.
+- config/whatsapp.php membantu menyiapkan nomor dan tautan WhatsApp.
+
+Folder Services:
+- Services/AuthService.php menangani aturan pemeriksaan login.
+- Services/TransactionService.php menangani aturan pesanan seperti validasi, perhitungan, penyimpanan, dan perubahan status.
+
+Folder transaksi:
+- transaksi/tambah.php membuat pesanan baru.
+- transaksi/simpan.php memproses penyimpanan pesanan.
+- transaksi/index.php menampilkan dan mencari daftar pesanan.
+- transaksi/detail.php menampilkan informasi dan status pesanan.
+- transaksi/update_status.php memproses perubahan status.
+- transaksi/edit_customer.php mengubah informasi customer pada pesanan.
+- transaksi/hapus.php memproses penghapusan pesanan.
+- transaksi/cetak_struk.php membuat tampilan struk.
+- transaksi/riwayat_tanggal.php menampilkan laporan berdasarkan tanggal.
+- transaksi/layanan.php mengelola layanan dan harga.
+- transaksi/customer.php mengelola data customer.
+
+File tampilan dan pustaka:
+- includes/navigation.php menyediakan menu navigasi yang digunakan halaman admin.
+- assets/style.css mengatur warna, tata letak, tombol, tabel, dan tampilan responsif.
+- vendor/ berisi pustaka pihak ketiga yang dipasang Composer, termasuk pustaka QR Code. Folder ini bukan fitur utama yang ditulis khusus untuk aplikasi.
+- index.js saat ini bukan bagian penting dari alur utama aplikasi.
+
+8. STATUS PESANAN DAN TRACKING
+
+“Status digunakan untuk menunjukkan perkembangan pesanan. Status yang digunakan aplikasi adalah Diterima, Menunggu, Diproses, Selesai, dan Diambil. Admin memperbarui status dari halaman detail pesanan, sedangkan customer melihatnya dari halaman tracking.”
+
+“Penulisan status Diproses sudah disamakan pada aplikasi dan database. Untuk database lama, perubahan dilakukan melalui migrasi agar data lama dengan status Di Proses menjadi Diproses.”
+
+9. KEAMANAN DAN PENYIMPANAN DATA
+
+“Aplikasi menyediakan login dan sesi untuk membatasi halaman admin. Beberapa proses penting juga menggunakan token CSRF untuk membantu mencegah pengiriman formulir yang tidak diinginkan. Data pesanan disimpan ke MySQL, dan proses penyimpanan pesanan beserta rinciannya menggunakan transaksi database agar tidak tersimpan sebagian jika terjadi kegagalan.”
+
+10. URUTAN DEMO APLIKASI
+
+Sebelum presentasi, pastikan aplikasi dan database lokal sudah bisa dibuka. Gunakan data contoh yang aman untuk ditampilkan.
+
+1. Tampilkan halaman login admin.
+2. Login, lalu jelaskan ringkasan pada dashboard.
+3. Buka halaman layanan dan tunjukkan daftar layanan serta harga.
+4. Buka halaman customer dan tunjukkan data customer.
+5. Buat satu pesanan dengan memilih customer, layanan, dan jumlah.
+6. Tunjukkan pesanan yang sudah masuk ke daftar.
+7. Buka detail pesanan dan ubah statusnya menjadi Diproses.
+8. Tunjukkan struk dan QR Code.
+9. Buka halaman tracking untuk memperlihatkan status pesanan.
+10. Tunjukkan halaman laporan, lalu jelaskan bahwa admin dapat memilih rentang tanggal.
+
+11. CONTOH JAWABAN JIKA DOSEN BERTANYA
+
+Tanya: “Apa fungsi QR Code pada struk?”
+Jawab: “QR Code mengarahkan customer ke halaman tracking pesanan, sehingga customer dapat melihat status tanpa masuk sebagai admin.”
+
+Tanya: “Bagaimana sistem menghitung total harga?”
+Jawab: “Harga layanan dikalikan jumlahnya untuk mendapatkan subtotal. Subtotal dari setiap layanan dijumlahkan menjadi total pesanan. Server memvalidasi dan menghitung data sebelum disimpan.”
+
+Tanya: “Mengapa ada tabel detail_pesanan?”
+Jawab: “Karena satu pesanan bisa memiliki lebih dari satu layanan. Tabel pesanan menyimpan informasi utama transaksi, sedangkan detail_pesanan menyimpan daftar layanan dan jumlahnya.”
+
+Tanya: “Apakah database ikut ter-update ketika kode di GitHub di-push?”
+Jawab: “Tidak. GitHub menyimpan versi file kode, bukan isi database lokal. Agar beberapa komputer memakai data yang sama, aplikasi perlu menggunakan database bersama atau data perlu dipindahkan secara terpisah.”
+
+Tanya: “Apa perbedaan Diproses dan status lainnya?”
+Jawab: “Status menunjukkan tahap pengerjaan pesanan. Admin memperbarui status sesuai perkembangan, dan customer dapat melihat pembaruannya melalui halaman tracking.”
+
+12. PENUTUP
+
+“Demikian presentasi proyek LaundryKu. Aplikasi ini membantu admin mengelola layanan, customer, dan pesanan laundry, serta menyediakan laporan, struk, dan tracking untuk customer. Terima kasih atas perhatian Bapak/Ibu dosen dan teman-teman. Saya siap menerima pertanyaan.”

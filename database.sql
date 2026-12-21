@@ -35,7 +35,7 @@ CREATE TABLE IF NOT EXISTS pesanan (
     id_user INT UNSIGNED NOT NULL,
     tanggal_masuk DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     total_harga DECIMAL(12,2) NOT NULL,
-    status_pengerjaan ENUM('Diterima','Menunggu','Di Proses','Selesai','Diambil') NOT NULL DEFAULT 'Diterima',
+    status_pengerjaan ENUM('Diterima','Menunggu','Diproses','Selesai','Diambil') NOT NULL DEFAULT 'Diterima',
     CONSTRAINT fk_pesanan_customer FOREIGN KEY (id_customer) REFERENCES customer(id_customer) ON DELETE RESTRICT,
     CONSTRAINT fk_pesanan_user FOREIGN KEY (id_user) REFERENCES users(id_user) ON DELETE RESTRICT,
     INDEX idx_pesanan_status (status_pengerjaan, tanggal_masuk)
