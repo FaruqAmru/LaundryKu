@@ -76,7 +76,7 @@ $qrImage = (new \chillerlan\QRCode\QRCode())->render($trackingUrl);
         </div>
         <div class="thermal-meta thermal-code">
             <span>No. <?= e($data['kode_transaksi']) ?></span>
-            <span class="thermal-status"><?= e($data['status_pengerjaan']) ?></span>
+            <span class="thermal-status"><?= e(label_status_pengerjaan($data['status_pengerjaan'])) ?></span>
         </div>
         <div class="thermal-meta thermal-customer">
             <span>Customer</span>

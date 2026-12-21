@@ -83,7 +83,7 @@ $pesanan = $stmt->fetchAll();
             <select id="status" name="status">
                 <option value="">Semua status</option>
                 <?php foreach ($statusList as $pilihan): ?>
-                    <option value="<?= e($pilihan) ?>" <?= $status === $pilihan ? 'selected' : '' ?>><?= e($pilihan) ?></option>
+                    <option value="<?= e($pilihan) ?>" <?= $status === $pilihan ? 'selected' : '' ?>><?= e(label_status_pengerjaan($pilihan)) ?></option>
                 <?php endforeach; ?>
             </select>
         </div>
@@ -106,7 +106,7 @@ $pesanan = $stmt->fetchAll();
                     </td>
                     <td data-label="Layanan"><?= e($row['layanan']) ?></td>
                     <td data-label="Total">Rp<?= number_format((float) $row['total_harga'], 0, ',', '.') ?></td>
-                    <td data-label="Status"><span class="order-status"><?= e($row['status_pengerjaan']) ?></span></td>
+                    <td data-label="Status"><span class="order-status"><?= e(label_status_pengerjaan($row['status_pengerjaan'])) ?></span></td>
                     <td data-label="Tanggal Masuk"><?= e($row['tanggal_masuk']) ?></td>
                     <td data-label="Aksi" class="row-actions"><a class="action-box" href="edit_customer.php?id=<?= (int) $row['id_pesanan'] ?>">Edit pesanan</a><a class="action-box" href="detail.php?id=<?= (int) $row['id_pesanan'] ?>">Detail →</a><form class="delete-order-form" action="hapus.php" method="POST" data-confirm="Hapus pesanan <?= e($row['kode_transaksi']) ?> atas nama <?= e($row['nama_customer']) ?>? Tindakan ini tidak dapat dibatalkan."><?php csrf_input(); ?><input type="hidden" name="id" value="<?= (int) $row['id_pesanan'] ?>"><button type="submit" class="delete-order-button action-delete">Hapus pesanan</button></form></td>
                 </tr>

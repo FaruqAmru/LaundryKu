@@ -159,7 +159,10 @@ button:disabled { cursor: not-allowed; filter: grayscale(.25); opacity: .48; tra
 
 .customer-search { display: flex; align-items: end; gap: 11px; margin-bottom: 20px; padding: 16px; border: 1px solid var(--line); border-radius: 14px; background: #f8faff; }
 .customer-search label { display: none; }
-.customer-search input { flex: 1; }
+.customer-search input { flex: 1; min-width: 0; }
+.customer-search > button, .customer-search > .clear-filter { height: 46px; min-height: 46px; }
+.customer-search .clear-filter { display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; padding: 10px 17px; border: 1px solid #d9dde3; border-radius: 10px; color: #465064; background: #eef0f3; font-size: 13px; font-weight: 750; text-decoration: none; white-space: nowrap; }
+.customer-search .clear-filter:hover { border-color: #c8ced7; color: var(--blue-dark); background: #e3e6eb; }
 .customer-grid { display: grid; gap: 12px; }
 .customer-card { display: flex; align-items: center; gap: 14px; padding: 16px; border: 1px solid var(--line); border-radius: 14px; background: white; transition: border-color .18s ease, transform .18s ease, box-shadow .18s ease; }
 .customer-card:hover { transform: translateY(-1px); border-color: #c9d9f1; box-shadow: 0 8px 20px rgba(28,48,82,.06); }
@@ -344,6 +347,7 @@ hr { height: 1px; margin: 22px 0; border: 0; background: var(--line); }
     .clear-filter { text-align: center; }
     .customer-search { align-items: stretch; flex-direction: column; }
     .customer-search button { width: 100%; }
+    .customer-search .clear-filter { width: 100%; }
     .customer-card { align-items: flex-start; flex-wrap: wrap; }
     .tracking-contact { align-items: center; }
     .customer-info { flex-basis: calc(100% - 65px); }
@@ -505,6 +509,8 @@ hr { height: 1px; margin: 22px 0; border: 0; background: var(--line); }
 .delete-order-form { display: flex; margin: 0; }
 .action-delete { min-height: 34px; padding: 7px 9px; border: 1px solid #efc5cd; color: #a3233d; background: #fff7f8; box-shadow: none; font-size: 11px; }
 .action-delete:hover { border-color: #d94848; color: #fff; background: #b42323; }
+.service-actions { align-items: center; }
+.service-actions .service-edit-button, .service-actions .secondary-action-button, .service-actions .delete-order-button { display: inline-flex; height: 34px; min-height: 34px; align-items: center; justify-content: center; padding: 7px 9px; border-radius: 8px; font-size: 11px; font-weight: 750; line-height: 1.25; white-space: nowrap; }
 
 @media (max-width: 900px) {
     .order-table, .history-table, .order-table tbody, .history-table tbody { display: block; width: 100%; }

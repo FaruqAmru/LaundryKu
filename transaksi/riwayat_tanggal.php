@@ -79,7 +79,7 @@ $totalNilai = array_sum(array_map(static fn($row) => (float) $row['total_harga']
                     <td data-label="Customer"><?= e($row['nama_customer']) ?></td>
                     <td data-label="Layanan"><?= e($row['layanan']) ?></td>
                     <td data-label="Total">Rp<?= number_format((float) $row['total_harga'], 0, ',', '.') ?></td>
-                    <td data-label="Status"><span class="order-status"><?= e($row['status_pengerjaan']) ?></span></td>
+                    <td data-label="Status"><span class="order-status"><?= e(label_status_pengerjaan($row['status_pengerjaan'])) ?></span></td>
                     <td data-label="Tanggal Masuk"><?= e($row['tanggal_masuk']) ?></td>
                     <td data-label="Aksi"><a class="action-box" href="detail.php?id=<?= (int) $row['id_pesanan'] ?>">Buka →</a></td>
                 </tr>

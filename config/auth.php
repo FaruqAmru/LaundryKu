@@ -8,6 +8,10 @@ function e($value) {
     return htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8');
 }
 
+function label_status_pengerjaan($status) {
+    return $status === 'Menunggu' ? 'Dalam Antrian' : $status;
+}
+
 function wajib_login() {
     if (!isset($_SESSION['user_id'])) {
         header("Location: " . BASE_URL . "/auth/login.php");
