@@ -1,0 +1,253 @@
+PANDUAN PRESENTASI PROYEK LAUNDRYKU
+===================================
+
+Panduan ini menjelaskan fungsi file dan alur aplikasi dengan bahasa sederhana.
+Folder vendor berisi pustaka pihak ketiga dari Composer, bukan fitur utama yang
+ditulis khusus untuk LaundryKu.
+
+
+1. GAMBARAN SINGKAT APLIKASI
+----------------------------
+
+LaundryKu adalah aplikasi untuk membantu admin mencatat pesanan laundry.
+Admin dapat mengelola layanan dan customer, membuat pesanan, memperbarui
+status pengerjaan, mencetak struk, dan melihat laporan. Customer dapat melihat
+perkembangan pesanan melalui halaman tracking yang dibuka dari QR Code.
+
+
+2. FUNGSI FILE APLIKASI
+-----------------------
+
+FILE UTAMA
+
+README.md
+Panduan teknis singkat tentang struktur database dan alur aplikasi.
+
+composer.json
+Daftar pustaka tambahan yang dibutuhkan aplikasi, termasuk generator QR Code.
+
+composer.lock
+Mengunci versi pustaka agar versi yang dipasang tetap konsisten.
+
+database.sql
+Membuat database dan lima tabel inti serta mengisi layanan awal.
+
+index.php
+Mengarahkan pengguna yang sudah login ke dashboard, dan pengguna lain ke login.
+
+setup_user.php
+Mengarahkan pengguna ke halaman pendaftaran admin.
+
+dashboard.php
+Menampilkan ringkasan pemasukan, jumlah pesanan, grafik tujuh hari, dan pesanan
+terbaru.
+
+tracking.php
+Halaman publik untuk melihat status dan rincian pesanan melalui token khusus.
+Halaman memperbarui informasi secara otomatis.
+
+index.js
+Saat ditinjau, file ini kosong dan tidak menjalankan fitur aplikasi.
+
+
+FOLDER auth/
+
+auth/daftar.php
+Formulir pendaftaran admin dan validasi data akun.
+
+auth/login.php
+Formulir login admin, termasuk tombol tampil/sembunyikan password.
+
+auth/proses_login.php
+Memeriksa username dan password, lalu membuat sesi login jika benar.
+
+auth/logout.php
+Mengakhiri sesi login dengan pemeriksaan keamanan CSRF.
+
+auth/profil.php
+Menampilkan profil admin dan mengubah nomor WhatsApp yang digunakan pada struk.
+
+
+FOLDER config/
+
+config/auth.php
+Menangani sesi, pemeriksaan login, token CSRF, escape HTML, dan label status.
+
+config/koneksi.php
+Membuat koneksi PDO ke MySQL, memastikan tabel tersedia, dan memasukkan
+layanan awal bila tabel layanan masih kosong.
+
+config/whatsapp.php
+Menormalkan nomor telepon Indonesia dan membuat tautan WhatsApp.
+
+
+FOLDER Services/
+
+Services/AuthService.php
+Memeriksa password ketika login. Jika menemukan password akun lama yang belum
+di-hash, service ini memperbaruinya menjadi hash.
+
+Services/TransactionService.php
+Menangani aturan utama pesanan: memeriksa layanan dan jumlah, menghitung total,
+membuat serta mengubah pesanan, mengubah status, dan menghapus pesanan.
+Penyimpanan pesanan dan rincian layanan dilakukan dalam transaksi database.
+
+
+FOLDER includes/
+
+includes/navigation.php
+Menu navigasi bersama untuk halaman admin.
+
+
+FOLDER transaksi/
+
+transaksi/tambah.php
+Formulir membuat pesanan, memilih customer dan layanan, serta menampilkan
+perkiraan total.
+
+transaksi/simpan.php
+Menerima formulir pesanan, memanggil service untuk menyimpan, lalu menuju struk.
+
+transaksi/index.php
+Daftar pesanan dengan pencarian, filter status, kontak WhatsApp, dan tautan ke
+detail, edit, serta hapus.
+
+transaksi/detail.php
+Menampilkan rincian pesanan dan formulir untuk memperbarui status pengerjaan.
+
+transaksi/update_status.php
+Memeriksa permintaan perubahan status dan meneruskannya ke service.
+
+transaksi/edit_customer.php
+Mengubah data customer dan layanan untuk satu pesanan tertentu.
+
+transaksi/hapus.php
+Memproses penghapusan pesanan setelah validasi.
+
+transaksi/cetak_struk.php
+Membuat struk untuk dicetak, termasuk QR Code untuk membuka tracking pesanan.
+
+transaksi/riwayat_tanggal.php
+Menampilkan laporan transaksi pada rentang tanggal pilihan.
+
+transaksi/layanan.php
+Mengelola layanan: menambah, mengedit, mengaktifkan, menonaktifkan, dan
+menghapus layanan yang belum dipakai pada transaksi.
+
+transaksi/customer.php
+Menampilkan, mencari, mengedit, dan menghapus customer yang tidak memiliki
+pesanan.
+
+transaksi/pelanggan.php
+Halaman alternatif/duplikat untuk pengelolaan customer.
+
+
+FOLDER assets/
+
+assets/style.css
+Mengatur desain dan tata letak halaman, menu, tombol, tabel, grafik, dan tampilan
+responsif untuk layar kecil.
+
+
+3. DATABASE DAN HUBUNGAN TABEL
+------------------------------
+
+Database mempunyai lima tabel inti:
+
+users
+Menyimpan akun admin.
+
+customer
+Menyimpan nama dan nomor telepon customer.
+
+layanan
+Menyimpan jenis layanan, harga, satuan, dan status aktif.
+
+pesanan
+Menyimpan informasi utama pesanan, seperti kode transaksi, customer, admin,
+total harga, tanggal masuk, dan status.
+
+detail_pesanan
+Menyimpan layanan, jumlah, harga satuan, dan subtotal untuk setiap pesanan.
+
+Hubungan sederhananya:
+
+- Satu admin dapat mencatat banyak pesanan.
+- Satu customer dapat memiliki banyak pesanan.
+- Satu pesanan dapat memiliki banyak baris rincian layanan.
+- Satu layanan dapat dipakai pada banyak baris rincian pesanan.
+
+Harga dan jumlah yang dipakai dalam transaksi disimpan pada detail_pesanan
+sebagai catatan transaksi.
+
+
+4. ALUR APLIKASI UNTUK DIJELASKAN
+---------------------------------
+
+1. Admin masuk melalui halaman login.
+2. Admin mengisi data customer dan memilih satu atau beberapa layanan.
+3. Halaman memperlihatkan perkiraan harga; server tetap memvalidasi dan
+   menghitung ulang harga sebelum menyimpan.
+4. Service membuat pesanan dan rincian layanan di database.
+5. Aplikasi menampilkan struk yang berisi QR Code tracking.
+6. Admin dapat mengubah status pesanan dari halaman detail.
+7. Dashboard dan laporan membaca data pesanan dari database.
+8. Customer dapat membuka tautan tracking untuk melihat progres pesanan.
+
+
+5. TEKS PRESENTASI SINGKAT
+--------------------------
+
+"LaundryKu adalah aplikasi untuk membantu admin mengelola usaha laundry.
+Admin dapat mencatat customer dan pesanan, memilih layanan, menghitung total
+harga, memperbarui status pengerjaan, mencetak struk, dan melihat laporan.
+Data disimpan dalam MySQL yang terdiri dari tabel admin, customer, layanan,
+pesanan, dan detail pesanan. PHP menangani proses aplikasi, sedangkan CSS
+mengatur tampilannya. QR Code pada struk membantu customer membuka halaman
+tracking pesanan."
+
+
+6. CATATAN SEBELUM DEMO
+-----------------------
+
+Periksa atau perbaiki hal-hal berikut sebelum mendemokan fitur terkait:
+
+1. transaksi/pelanggan.php memiliki penanda konflik Git seperti
+   <<<<<<<, =======, dan >>>>>>> serta teks ";l" pada query pencarian.
+   Halaman ini dapat menampilkan teks konflik atau gagal ketika pencarian.
+   Menu utama saat ini mengarah ke transaksi/customer.php.
+
+2. Status "Diproses" pada aplikasi dan database sudah diselaraskan. Migrasi
+   database lokal juga sudah dijalankan untuk mengubah data lama "Di Proses"
+   menjadi "Diproses". File database_migrasi_status_diproses.sql disediakan
+   untuk database lama lain yang masih memakai nilai status tersebut.
+
+3. auth/daftar.php membatasi jumlah akun sampai empat, tetapi auth/login.php
+   hanya menampilkan tautan pendaftaran selama jumlah akun kurang dari dua.
+
+4. README.md menyebut beberapa file migrasi database. File
+   database_migrasi_status_diproses.sql tersedia dan sudah dijalankan pada
+   database lokal. Periksa keberadaan file migrasi lainnya sebelum
+   menggunakannya.
+
+5. index.js kosong. Jangan menyebutnya sebagai bagian yang menjalankan fitur.
+
+
+7. FOLDER vendor/
+-----------------
+
+Folder vendor berisi pustaka yang diunduh/dikelola Composer.
+
+vendor/autoload.php dan vendor/composer/
+Memuat kelas pustaka secara otomatis dan menyimpan metadata instalasi Composer.
+
+vendor/chillerlan/php-qrcode/
+Pustaka pihak ketiga yang digunakan LaundryKu untuk membuat QR Code pada struk.
+
+vendor/chillerlan/php-settings-container/
+Komponen pengaturan yang digunakan oleh pustaka QR Code.
+
+Dokumentasi dan file lisensi di vendor
+Berisi petunjuk pemakaian dan informasi lisensi pustaka. File vendor umumnya
+tidak perlu dijelaskan satu per satu saat presentasi karena merupakan kode
+dependency, bukan logika utama aplikasi.

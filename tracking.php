@@ -45,7 +45,7 @@ $waAdmin = tautan_whatsapp($nomorAdmin, 'Halo admin LaundryKu, saya ingin bertan
 $steps = [
     'Diterima',
     'Menunggu',
-    'Di Proses',
+    'Diproses',
     'Selesai',
     'Diambil'
 ];
