@@ -106,7 +106,9 @@ $posisi = array_search($data['status_pengerjaan'], $status_list, true);
             <label for="status-pesanan">Pilih status berikutnya</label>
             <select name="status" id="status-pesanan" data-current="<?= e($data['status_pengerjaan']) ?>" required>
                 <?php foreach ($status_list as $s): ?>
-                    <option value="<?= e($s) ?>" <?= $data['status_pengerjaan'] === $s ? 'selected' : '' ?>><?= e(label_status_pengerjaan($s)) ?></option>
+                    <?php $urutanStatus = array_search($data['status_pengerjaan'], $status_list, true); ?>
+                    <?php $urutanPilihan = array_search($s, $status_list, true); ?>
+                    <option value="<?= e($s) ?>" <?= $urutanPilihan === $urutanStatus + 1 ? 'selected' : '' ?> <?= $urutanPilihan !== $urutanStatus + 1 ? 'disabled' : '' ?>><?= e(label_status_pengerjaan($s)) ?></option>
                 <?php endforeach; ?>
             </select>
 

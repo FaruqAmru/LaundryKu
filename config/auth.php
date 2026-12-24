@@ -8,6 +8,13 @@ function e($value) {
     return htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8');
 }
 
+function pendaftaran_admin_diizinkan(): bool {
+    return filter_var(
+        getenv('LAUNDRY_ALLOW_ADMIN_REGISTRATION') ?: 'false',
+        FILTER_VALIDATE_BOOLEAN
+    );
+}
+
 function label_status_pengerjaan($status) {
     return $status === 'Menunggu' ? 'Dalam Antrian' : $status;
 }

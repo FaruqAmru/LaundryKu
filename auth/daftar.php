@@ -14,10 +14,14 @@ if (isset($_SESSION['user_id'])) {
 }
 
 $jumlahAdmin = (int) $pdo->query('SELECT COUNT(*) FROM users')->fetchColumn();
+$registrasiAdminDiizinkan = pendaftaran_admin_diizinkan();
 $pesan = '';
 $tipePesan = 'error';
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && $jumlahAdmin < 4) {
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$registrasiAdminDiizinkan) {
+    http_response_code(403);
+    $pesan = 'Pendaftaran akun admin dinonaktifkan.';
+} elseif ($_SERVER['REQUEST_METHOD'] === 'POST' && $jumlahAdmin < 4) {
     cek_csrf();
     $nama = trim($_POST['nama'] ?? '');
     $username = trim($_POST['username'] ?? '');
@@ -76,7 +80,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $jumlahAdmin < 4) {
     <h1>Daftar Akun</h1>
     <p>Daftarkan akun admin untuk mulai menggunakan LaundryKu. Maksimal 4 akun admin.</p>
     <?php if ($pesan !== ''): ?><p class="<?= e($tipePesan) ?>"><?= e($pesan) ?></p><?php endif; ?>
-    <?php if ($jumlahAdmin < 4): ?>
+    <?php if ($registrasiAdminDiizinkan && $jumlahAdmin < 4): ?>
     <form method="POST" action="<?= e(BASE_URL) ?>/auth/daftar.php">
         <?php csrf_input(); ?>
         <label for="nama">Nama admin</label>
@@ -89,8 +93,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $jumlahAdmin < 4) {
         <input id="no_whatsapp" type="tel" name="no_whatsapp" inputmode="tel" placeholder="081234567890" required><br><br>
         <button type="submit">Buat Akun Admin</button>
     </form>
-    <?php else: ?>
+    <?php elseif ($jumlahAdmin >= 4): ?>
     <p>Batas 4 akun admin sudah tercapai.</p>
+    <?php else: ?>
+    <p>Pendaftaran akun admin sedang dinonaktifkan.</p>
     <?php endif; ?>
     <p>Sudah punya akun? <a href="<?= e(BASE_URL) ?>/auth/login.php">Login</a>.</p>
 </main>

@@ -1,13 +1,81 @@
 <?php
 
-$host = "127.0.0.1";
-$dbname = "laundryku";
-$username = "root";
-$password = "";
+// LOAD ENVIRONMENT VARIABLE
+function getLaundryEnv(string $key): ?string
+{
+    $value = getenv($key);
+
+    if ($value === false) {
+        if (array_key_exists($key, $_ENV)) {
+            $value = $_ENV[$key];
+        } elseif (array_key_exists($key, $_SERVER)) {
+            $value = $_SERVER[$key];
+        } else {
+            return null;
+        }
+    }
+
+    return trim((string) $value);
+}
+
+// Lokasi .env berada di folder utama LaundryKu
+$envFile = dirname(__DIR__) . '/file.env';
+
+if (is_file($envFile) && is_readable($envFile)) {
+
+    $envValues = parse_ini_file(
+        $envFile,
+        false,
+        INI_SCANNER_RAW
+    );
+
+    if (is_array($envValues)) {
+        foreach ($envValues as $key => $value) {
+
+            // ENV dari hosting tetap diprioritaskan
+            if (getLaundryEnv($key) === null) {
+                putenv($key . '=' . $value);
+                $_ENV[$key] = $value;
+            }
+        }
+    }
+
+} else {
+    error_log('Laundry .env file not found: ' . $envFile);
+}
+
+// DATABASE CONFIGURATION
+
+$host = getLaundryEnv('LAUNDRY_DB_HOST');
+$port = getLaundryEnv('LAUNDRY_DB_PORT') ?: '3306';
+$dbname = getLaundryEnv('LAUNDRY_DB_NAME');
+$username = getLaundryEnv('LAUNDRY_DB_USER');
+$password = getLaundryEnv('LAUNDRY_DB_PASSWORD');
+
+// Password boleh kosong untuk Laragon
+$requiredConfig = [
+    'LAUNDRY_DB_HOST' => $host,
+    'LAUNDRY_DB_NAME' => $dbname,
+    'LAUNDRY_DB_USER' => $username,
+    'LAUNDRY_DB_PASSWORD' => $password
+];
+
+foreach ($requiredConfig as $key => $value) {
+
+    if ($value === null) {
+        error_log("Missing environment variable: " . $key);
+
+        http_response_code(500);
+        die('Konfigurasi database belum lengkap. Periksa environment variable.');
+    }
+}
+
+// PDO CONNECTION
 
 try {
+
     $pdo = new PDO(
-        "mysql:host=$host;dbname=$dbname;charset=utf8mb4",
+        "mysql:host=$host;port=$port;dbname=$dbname;charset=utf8mb4",
         $username,
         $password,
         [
@@ -16,9 +84,17 @@ try {
             PDO::ATTR_EMULATE_PREPARES => false
         ]
     );
+
 } catch (PDOException $e) {
-    die("Koneksi database gagal. Periksa konfigurasi Laragon.");
+
+    error_log('Laundry database error: ' . $e->getMessage());
+
+    http_response_code(500);
+    die('Koneksi database gagal. Periksa konfigurasi database.');
+
 }
+
+
 
 // Tolak tabel lama yang namanya sama sebelum CREATE IF NOT EXISTS menyamarkan konflik skema.
 $primaryKeys = [

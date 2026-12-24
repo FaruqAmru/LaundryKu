@@ -79,13 +79,18 @@ final class TransactionService
 
         try {
             $pdo->beginTransaction();
-            $cek = $pdo->prepare('SELECT id_pesanan FROM pesanan WHERE id_pesanan = ? FOR UPDATE');
+            $cek = $pdo->prepare('SELECT id_pesanan, id_customer FROM pesanan WHERE id_pesanan = ? FOR UPDATE');
             $cek->execute([$idPesanan]);
-            if ($cek->fetchColumn() === false) {
+            $pesanan = $cek->fetch();
+            if (!$pesanan) {
                 throw new RuntimeException('Pesanan tidak ditemukan.');
             }
 
-            $idCustomer = self::resolveCustomerId($pdo, $input);
+            $idCustomer = self::resolveCustomerId(
+                $pdo,
+                $input,
+                (int) $pesanan['id_customer']
+            );
 
             $update = $pdo->prepare(
                 'UPDATE pesanan SET id_customer = ?, total_harga = ? WHERE id_pesanan = ?'
@@ -126,6 +131,16 @@ final class TransactionService
                 throw new RuntimeException('Pilih status yang berbeda dari status saat ini sebelum menyimpan.');
             }
 
+            $indexStatusLama = array_search($statusLama, self::STATUS, true);
+            $indexStatusBaru = array_search($status, self::STATUS, true);
+            if (
+                $indexStatusLama === false ||
+                $indexStatusBaru === false ||
+                $indexStatusBaru !== $indexStatusLama + 1
+            ) {
+                throw new RuntimeException('Status hanya boleh maju satu tahap dari status saat ini.');
+            }
+
             $update = $pdo->prepare('UPDATE pesanan SET status_pengerjaan = ? WHERE id_pesanan = ?');
             $update->execute([$status, $idPesanan]);
             $pdo->commit();
@@ -161,7 +176,7 @@ final class TransactionService
         }
     }
 
-    private static function resolveCustomerId(PDO $pdo, array $input): int
+    private static function resolveCustomerId(PDO $pdo, array $input, ?int $idCustomerSaatIni = null): int
     {
         $nama = trim((string) ($input['nama_customer'] ?? $input['nama'] ?? ''));
         $noHpInput = trim((string) ($input['no_hp'] ?? ''));
@@ -184,10 +199,24 @@ final class TransactionService
             $existing->execute([$noHp]);
             $existingId = $existing->fetchColumn();
             if ($existingId !== false) {
+                $existingId = (int) $existingId;
+
+                if ($idCustomerSaatIni !== null && $existingId !== $idCustomerSaatIni) {
+                    $upd = $pdo->prepare('UPDATE customer SET nama = ? WHERE id_customer = ?');
+                    $upd->execute([$nama, $existingId]);
+                    return $existingId;
+                }
+
                 $upd = $pdo->prepare('UPDATE customer SET nama = ? WHERE id_customer = ?');
-                $upd->execute([$nama, (int) $existingId]);
-                return (int) $existingId;
+                $upd->execute([$nama, $idCustomerSaatIni ?? $existingId]);
+                return $idCustomerSaatIni ?? $existingId;
             }
+        }
+
+        if ($idCustomerSaatIni !== null) {
+            $upd = $pdo->prepare('UPDATE customer SET nama = ?, no_hp = ? WHERE id_customer = ?');
+            $upd->execute([$nama, $noHp, $idCustomerSaatIni]);
+            return $idCustomerSaatIni;
         }
 
         $ins = $pdo->prepare('INSERT INTO customer (nama, no_hp) VALUES (?, ?)');
