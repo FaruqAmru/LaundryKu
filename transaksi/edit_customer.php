@@ -64,13 +64,15 @@ $layananSatuan = array_values(array_filter($daftarLayanan, static fn($l) => $l['
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Edit Pesanan - LaundryKu</title>
-    <link rel="stylesheet" href="../assets/style.css?v=20261209-tester-responsive">
+    <link rel="stylesheet" href="../assets/style.css?v=20261224-edit-back-top-right">
 </head>
 <body>
 <?php $menuAktif = 'data'; include '../includes/navigation.php'; ?>
 <main class="container edit-customer-page">
-    <div class="breadcrumb"><a href="index.php">Data Pesanan</a><span>›</span><a href="detail.php?id=<?= (int) $id ?>">Detail <?= e($pesanan['kode_transaksi']) ?></a><span>›</span><span>Edit pesanan</span></div>
-    <a class="back-link" href="detail.php?id=<?= (int) $id ?>">← Kembali ke detail pesanan</a>
+    <div class="edit-customer-toolbar">
+        <div class="breadcrumb"><a href="index.php">Data Pesanan</a><span>›</span><a href="detail.php?id=<?= (int) $id ?>">Detail <?= e($pesanan['kode_transaksi']) ?></a><span>›</span><span>Edit pesanan</span></div>
+        <a class="back-link" href="detail.php?id=<?= (int) $id ?>">← Kembali ke detail pesanan</a>
+    </div>
     <header class="page-heading"><div><span class="eyebrow">KOREKSI DATA</span><h1>Edit customer &amp; layanan</h1><p>Perubahan layanan hanya berlaku untuk pesanan ini. Untuk mengubah data customer di semua pesanan, gunakan menu <a href="customer.php?edit=<?= (int) $pesanan['id_customer'] ?>">Customer</a>.</p></div></header>
 
     <?php if ($error !== ''): ?><div class="notice notice-error" role="alert"><span class="notice-icon">!</span><div><strong>Data belum tersimpan</strong><p><?= e($error) ?></p></div></div><?php endif; ?>
