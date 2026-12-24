@@ -10,7 +10,7 @@ function e($value) {
 
 function pendaftaran_admin_diizinkan(): bool {
     return filter_var(
-        getenv('LAUNDRY_ALLOW_ADMIN_REGISTRATION') ?: 'false',
+        getenv('LAUNDRY_ALLOW_ADMIN_REGISTRATION') ?: 'true',
         FILTER_VALIDATE_BOOLEAN
     );
 }
