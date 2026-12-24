@@ -16,7 +16,7 @@ function pendaftaran_admin_diizinkan(): bool {
 }
 
 function label_status_pengerjaan($status) {
-    return $status === 'Menunggu' ? 'Dalam Antrian' : $status;
+    return $status;
 }
 
 function wajib_login() {
