@@ -1,5 +1,3 @@
-USE laundryku;
-
 ALTER TABLE pesanan
     MODIFY status_pengerjaan ENUM(
         'Diterima',

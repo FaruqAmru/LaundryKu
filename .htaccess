@@ -1,0 +1,14 @@
+Options -Indexes
+
+<FilesMatch "^(composer\.(json|lock)|database.*\.sql|README\.md|.*\.txt)$">
+    Require all denied
+</FilesMatch>
+
+<FilesMatch "^.*(\.env|env)$">
+    Require all denied
+</FilesMatch>
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^(?:config|Services|includes|vendor)(?:/|$) - [F,L]
+</IfModule>

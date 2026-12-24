@@ -49,7 +49,7 @@ $pesan = $_GET['error'] ?? '';
         <br>
         <button type="submit">Login</button>
     </form>
-    <?php if ((int) $pdo->query('SELECT COUNT(*) FROM users')->fetchColumn() < 2): ?>
+    <?php if (pendaftaran_admin_diizinkan() && (int) $pdo->query('SELECT COUNT(*) FROM users')->fetchColumn() < 4): ?>
         <p>Butuh akun admin? <a href="<?= e(BASE_URL) ?>/auth/daftar.php">Daftarkan akun admin</a>.</p>
     <?php endif; ?>
 </div>

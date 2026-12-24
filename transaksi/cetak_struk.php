@@ -34,19 +34,31 @@ $rincian = $stmtDetail->fetchAll();
 $namaAdmin = $data['nama_admin'];
 $alamatLaundry = 'Kepuh Wareng, Jl. Kenari, Gg. Merpati No. 44, Karawang Barat, Karawang';
 $noHpAdmin = format_nomor_wa_lokal($data['no_whatsapp_admin'] ?? '');
-$trackingOrigin = TRACKING_BASE_URL;
-$origin = parse_url($trackingOrigin);
-$host = strtolower($origin['host'] ?? 'localhost');
-if (TRACKING_BASE_URL === BASE_URL && ($host === 'localhost' || $host === '127.0.0.1' || $host === '::1' || str_ends_with($host, '.test'))) {
-    $lanIp = gethostbyname(gethostname());
-    if (filter_var($lanIp, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4) && !str_starts_with($lanIp, '127.')) {
-        $trackingOrigin = ($origin['scheme'] ?? 'http') . '://' . $lanIp
-            . (isset($origin['port']) ? ':' . $origin['port'] : '')
-            . ($origin['path'] ?? '');
-    }
+
+// Gunakan domain publik dari environment variable
+$trackingOrigin = rtrim(TRACKING_BASE_URL, '/');
+
+// Pastikan URL menggunakan HTTP/HTTPS yang valid
+$parsedUrl = parse_url($trackingOrigin);
+
+if (
+    !$parsedUrl ||
+    !in_array($parsedUrl['scheme'] ?? '', ['http', 'https'], true) ||
+    empty($parsedUrl['host'])
+) {
+    error_log('Invalid LAUNDRY_PUBLIC_URL configuration.');
+    http_response_code(500);
+    die('Alamat tracking belum dikonfigurasi dengan benar.');
 }
-$trackingUrl = $trackingOrigin . '/tracking.php?t=' . urlencode($data['token_tracking']);
-$qrImage = (new \chillerlan\QRCode\QRCode())->render($trackingUrl);
+
+// Buat URL tracking publik
+$trackingUrl = $trackingOrigin . '/tracking.php?t=' .
+    urlencode($data['token_tracking']);
+
+// Generate QR Code
+$qrImage = (new \chillerlan\QRCode\QRCode())
+    ->render($trackingUrl);
+
 ?>
 <!DOCTYPE html>
 <html lang="id">
