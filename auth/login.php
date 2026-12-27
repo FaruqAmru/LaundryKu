@@ -37,13 +37,6 @@ $pesan = $_GET['error'] ?? '';
         <label for="password">Password</label>
         <div class="password-field">
             <input id="password" type="password" name="password" required>
-            <button type="button" class="password-toggle" aria-label="Tampilkan password" aria-controls="password" aria-pressed="false">
-                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                    <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"></path>
-                    <circle cx="12" cy="12" r="3"></circle>
-                    <path class="password-toggle-slash" d="m4 4 16 16"></path>
-                </svg>
-            </button>
         </div>
 
         <br>

@@ -46,11 +46,11 @@ if (is_file($envFile) && is_readable($envFile)) {
 
 // DATABASE CONFIGURATION
 
-$host = getLaundryEnv('LAUNDRY_DB_HOST');
+$host = getLaundryEnv('LAUNDRY_DB_HOST') ;
 $port = getLaundryEnv('LAUNDRY_DB_PORT') ?: '3306';
-$dbname = getLaundryEnv('LAUNDRY_DB_NAME');
-$username = getLaundryEnv('LAUNDRY_DB_USER');
-$password = getLaundryEnv('LAUNDRY_DB_PASSWORD');
+$dbname = getLaundryEnv('LAUNDRY_DB_NAME') ;
+$username = getLaundryEnv('LAUNDRY_DB_USER')  ;
+$password = getLaundryEnv('LAUNDRY_DB_PASSWORD')  ;
 
 // Password boleh kosong untuk Laragon
 $requiredConfig = [

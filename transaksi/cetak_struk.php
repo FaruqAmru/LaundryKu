@@ -35,6 +35,11 @@ $namaAdmin = $data['nama_admin'];
 $alamatLaundry = 'Kepuh Wareng, Jl. Kenari, Gg. Merpati No. 44, Karawang Barat, Karawang';
 $noHpAdmin = format_nomor_wa_lokal($data['no_whatsapp_admin'] ?? '');
 
+/**
+ * URL publik untuk QR Code tracking.
+ * Tidak menggunakan IP LAN atau localhost.
+ */
+
 // Gunakan domain publik dari environment variable
 $trackingOrigin = rtrim(TRACKING_BASE_URL, '/');
 
